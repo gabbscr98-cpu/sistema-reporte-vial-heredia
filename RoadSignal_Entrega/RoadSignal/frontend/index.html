@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Prototipo académico para reportar y dar seguimiento a huecos en el cantón central de Heredia.">
+<meta name="roadsignal-api" content="off">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b1729">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23142648'/%3E%3Cpath%20d='M5.5%2026.5%2012%209.8c2.2-5.4%2010-4.5%2012%20.3%202.1%205-1.4%209.1-6%209.1h-3.2l8.4%207.3'%20fill='none'%20stroke='%23f6f8ff'%20stroke-width='2.5'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Ccircle%20cx='18.2'%20cy='12.5'%20r='2.4'%20fill='%23ffc477'/%3E%3C/svg%3E">
+<title>RoadSignal · Reportes viales en Heredia</title>
+<link rel="stylesheet" href="estilos/style.css">
+<link rel="stylesheet" href="estilos/signal.css">
+<link rel="stylesheet" href="estilos/studio.css">
+<link rel="stylesheet" href="estilos/operations.css">
+<link rel="stylesheet" href="estilos/spectrum.css">
+<link rel="stylesheet" href="estilos/atlas.css">
+<link rel="stylesheet" href="estilos/design.css">
+<link rel="stylesheet" href="estilos/motion.css">
+<link rel="stylesheet" href="estilos/immersive.css">
+<link rel="stylesheet" href="estilos/terrain.css">
+<link rel="stylesheet" href="estilos/chronicle.css">
+<link rel="stylesheet" href="estilos/maps.css">
+</head>
+<body>
+<div class="site-atmosphere" aria-hidden="true"><div></div><div></div><div></div></div>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-brand" viewBox="0 0 32 32">
+  <path d="M5.5 26.5 12 9.8c2.2-5.4 10-4.5 12 .3 2.1 5-1.4 9.1-6 9.1h-3.2l8.4 7.3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m10.2 26.2 1.25-3.25" fill="none" stroke="currentColor" opacity=".65" stroke-width="1.45" stroke-linecap="round"/>
+  <circle cx="18.2" cy="12.5" r="2.4" fill="var(--logo-beacon,#ffc477)" stroke="none"/>
+</symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6m-6 4h6m-6 4h4"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-progress" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 8m2-8V5m0 5h-5M12 8v4l2.5 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.8 2.8L16 9.5"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><path d="m3 10 17-7-7 17-2.5-7.5L3 10Z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></symbol>
+<symbol id="i-switch" viewBox="0 0 24 24"><path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 6-5 4 3 3-4 5 5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-measure" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21l-5-5Zm6-4 2 2m2-6 2 2m2-6 2 2"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.3.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.5l6.3-.9L12 3Z"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.7 3 17.3A2 2 0 0 0 4.7 20h14.6a2 2 0 0 0 1.7-2.7L13.7 4.7a2 2 0 0 0-3.4 0ZM12 9v4m0 3h.01"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4v-6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6h-3M7 14h10v7H7Z"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></symbol>
+</svg>
+<a class="skip" href="#main">Saltar al contenido</a>
+<aside class="sidebar" id="sidebar">
+<a href="#inicio" class="brand" data-page="inicio"><span class="brand-icon"><svg><use href="#i-brand"/></svg></span><span><strong>Road<span class="brand-vial">Signal</span></strong><small>Reportes viales · Heredia</small></span></a>
+<div class="nav-title">PORTAL CIUDADANO</div>
+<nav id="navigation" aria-label="Navegación principal">
+<a href="#inicio" data-page="inicio"><svg><use href="#i-grid"/></svg> Vista general</a>
+<a href="#reportar" data-page="reportar"><svg><use href="#i-plus"/></svg> Nuevo reporte</a>
+<a href="#reportes" data-page="reportes"><svg><use href="#i-list"/></svg> Mis reportes</a>
+</nav>
+<div class="sidebar-bottom">
+<button class="role-switch share-space" id="shareSpace" type="button" hidden><svg><use href="#i-compass"/></svg><span>Compartir espacio</span></button>
+<a class="role-switch" id="leaveSpace" href="./#inicio" hidden><svg aria-hidden="true"><use href="#i-user"/></svg><span>Volver a mi espacio</span></a>
+<div class="side-caption"><svg><use href="#i-pin"/></svg><span>Cantón central de Heredia<small>Costa Rica</small></span></div>
+<button class="role-switch" id="switchRole" type="button"><svg><use href="#i-switch"/></svg><span>Vista municipal</span></button>
+</div>
+</aside>
+<div class="shell">
+<header class="topbar">
+<div class="top-left"><button class="icon-button mobile-menu" id="mobileMenu" aria-expanded="false" aria-controls="sidebar" aria-label="Abrir navegación"><svg><use href="#i-menu"/></svg></button><span id="crumb">Vista general</span></div>
+<button class="command-trigger" type="button" id="commandSearch" aria-label="Buscar reportes o abrir un acceso rápido"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Buscar en RoadSignal</span><kbd>Ctrl + K</kbd></button>
+<div class="top-right"><span class="demo-badge">Demo académica</span><button type="button" class="sync-action" id="syncReports" aria-label="Actualizar reportes"><span class="sync-light" aria-hidden="true"></span><span id="syncLabel" role="status">Preparando</span></button><button class="profile-trigger" id="profileMenu" type="button" aria-label="Abrir perfiles de demostración"><span class="avatar" id="profileAvatar"><svg><use href="#i-user"/></svg></span><span class="top-role" id="topRole">Ciudadanía</span></button></div>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="footer"><span>RoadSignal · Proyecto académico</span><span>Usá datos ficticios para probar el portal.</span></footer>
+</div>
+<dialog id="detail"></dialog>
+<dialog id="immersiveMap" class="immersive-map" aria-labelledby="immersiveTitle">
+  <header class="dialog-head"><div><h2 id="immersiveTitle">Explorador a pantalla completa</h2><p>Mové el mapa, acercá los puntos y abrí sus fichas.</p></div>
+  <button type="button" class="icon-button" aria-label="Salir del mapa ampliado" data-close-immersive><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="immersive-map-stage"></div>
+</dialog>
+<dialog id="cityPreview" class="city-preview" aria-labelledby="cityTitle">
+  <header class="dialog-head"><div><h2 id="cityTitle">Ciudad en 3D</h2><p id="cityDescription">Maqueta ilustrativa de Heredia. Los marcadores siguen las coordenadas de los reportes.</p></div>
+    <button class="icon-button" type="button" id="closeCity" aria-label="Cerrar vista 3D"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="city-layout">
+    <div class="city-viewport">
+      <div class="city-stage" data-mode="night">
+        <canvas aria-hidden="true"></canvas><div class="city-pins" role="group" aria-label="Marcadores de reportes"></div>
+        <div class="city-axis" aria-hidden="true"><i></i><span class="city-compass-needle"><b>N</b></span></div>
+        <span class="city-zoom" aria-hidden="true"></span>
+      </div>
+      <p class="city-instructions">Arrastrá para girar. Usá dos dedos o Shift al arrastrar para desplazar la maqueta. Elegí un marcador para ver su reporte.</p>
+      <div class="city-controls">
+        <div class="city-camera" role="group" aria-label="Controles de cámara">
+          <button type="button" class="button" data-city-camera="left" aria-label="Girar a la izquierda" title="Girar a la izquierda">↶</button>
+          <button type="button" class="button" data-city-camera="right" aria-label="Girar a la derecha" title="Girar a la derecha">↷</button>
+          <button type="button" class="button" data-city-camera="closer" aria-label="Acercar" title="Acercar"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button type="button" class="button" data-city-camera="farther" aria-label="Alejar" title="Alejar"><svg aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" class="button" data-city-camera="overhead" aria-pressed="false">Ver desde arriba</button>
+          <button type="button" class="button" data-city-camera="reset">Centrar</button>
+        </div>
+        <label class="city-mode">Apariencia<select class="city-mode-select"><option value="night">Noche</option><option value="day">Día</option><option value="terrain">Relieve</option></select></label>
+      </div>
+    </div>
+    <aside class="city-sidebar" aria-label="Reportes de la maqueta">
+      <h3>Reportes en la maqueta</h3>
+      <div class="city-legend" role="group" aria-label="Filtrar por estado"></div>
+      <div class="city-selection" aria-live="polite"></div>
+      <div class="city-report-list"></div>
+    </aside>
+  </div>
+</dialog>
+<dialog id="signalIntro" class="signal-intro" aria-labelledby="introTitle" closedby="none">
+  <div class="launch-horizon" aria-hidden="true"></div>
+  <div class="intro-grid" aria-hidden="true"></div>
+  <div class="launch-traces" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <canvas class="launch-terrain" aria-hidden="true"></canvas>
+  <div class="intro-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="intro-sweep" aria-hidden="true"></div>
+  <div class="intro-intersections" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="intro-identity"><div class="intro-symbol" aria-hidden="true"><span></span><svg><use href="#i-brand"/></svg></div>
+  <h2 id="introTitle" tabindex="-1" autofocus>Road<span>Signal</span></h2><p>Reportes viales · Heredia</p></div>
+  <div class="launch-footer" aria-hidden="true"><b>10.00° N</b><span class="launch-track"><i></i></span><b>84.12° O</b></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="scripts/data.js"></script>
+<script src="scripts/audio.js"></script>
+<script src="scripts/scene.js"></script>
+<script src="scripts/atlas.js"></script>
+<script src="scripts/city.js"></script>
+<script src="scripts/chronicle.js"></script>
+<script src="scripts/intro.js"></script>
+<script src="scripts/app.js"></script>
+</body>
+</html>

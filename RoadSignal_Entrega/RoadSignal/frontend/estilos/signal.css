@@ -1,0 +1,40 @@
+:root{--navy:#101b2d;--navy2:#162944;--ink:#162b43;--muted:#50677a;--bg:#edf3f8;--line:#d6e2ec;--mint:#8bf3cb;--teal:#086e60}
+.sidebar{background:radial-gradient(ellipse at 8% 8%,#1b3c48 0%,transparent 42%),linear-gradient(155deg,#11263a,#111b2b 73%);border-color:#29394c}
+.brand strong{font-size:1.42rem;letter-spacing:-.06em}.brand-icon{color:#07372f;background:linear-gradient(145deg,#caffed,#72e7bf);box-shadow:0 4px 14px #58efba31,inset 0 1px 0 #ffffffc2}
+.brand-vial{color:#88efca}
+.share-space{margin-bottom:8px;color:#c2f0dc;background:#1b3540;border-color:#315256}
+.topbar{background:#fbfdfff5}
+.hero{min-height:365px;border-color:#1f4550;background:
+  radial-gradient(ellipse at 78% 52%,#22635588 0%,transparent 57%),
+  linear-gradient(116deg,#0e1e31 7%,#131f36 45%,#152d42 81%,#153641);
+  box-shadow:0 12px 34px #10223527;
+}
+.hero::after{opacity:.30}.hero h1{font-size:clamp(2.5rem,5.35vw,5.1rem);line-height:.94;letter-spacing:-.071em}
+.hero h1 em{font-style:normal;color:#94f0cc;text-shadow:0 1px 34px #58f2be29}
+.hero-copy{max-width:66%}.hero p:not(.eyebrow){max-width:31rem;color:#dce9f1}
+.hero .button:not(.hero-secondary){background:linear-gradient(159deg,#a9f9d9,#73e8ba);border-color:#9aefcc;box-shadow:0 6px 21px #61eabb35}
+.hero .button:hover:not(.hero-secondary){background:#c1fce4}
+.signal-scene{position:absolute;inset:0 0 0 auto;width:59%;height:100%;pointer-events:none;z-index:0;mask-image:linear-gradient(90deg,transparent,#000 20%)}
+.hero:has(.signal-scene.ready) .hero-art{display:none}
+.scene-caption{position:absolute;right:17px;bottom:12px;color:#b3cbd4;font-size:.73rem;z-index:1}
+.stat{border-top:1px solid var(--line);position:relative;overflow:hidden;background:linear-gradient(135deg,#fff,#f7fbff)}
+.stat::before{content:"";position:absolute;left:0;top:15px;bottom:15px;width:3px;border-radius:0 4px 4px 0;background:#779ab4}.stat:has(.pending)::before{background:#bb8035}.stat:has(.progress)::before{background:#488bbf}.stat:has(.done)::before{background:#36a183}
+.panel{box-shadow:0 5px 22px #173c5b0a}.panel-head h2{font-size:1.12rem}
+.signal-chart{margin:0;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;list-style:none;padding:20px 14px 16px;border-top:1px solid var(--line)}
+.signal-chart li{display:grid;grid-template-rows:18px 158px 20px;text-align:center;min-width:0;align-items:end}.signal-chart strong{font-size:.73rem;color:var(--teal)}.signal-chart small{font-size:.73rem;color:var(--muted);align-self:end}
+.chart-axis{height:100%;border-bottom:1px solid #c6d8e1;display:flex;flex-direction:column;justify-content:flex-end;background:repeating-linear-gradient(0deg,transparent 0 38px,#e8eff4 39px 40px)}
+.chart-axis b{width:68%;height:var(--bar);margin:0 auto;border-radius:6px 6px 0 0;background:linear-gradient(#4ac29e,#178a75);min-width:3px}
+.metrics{padding:15px 18px}.metrics h2{font-size:1.07rem;margin:0 0 9px}.metrics dl{margin:0}.metrics dl div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.metrics dt{font-size:.87rem;color:var(--muted)}.metrics dd{margin:0;color:var(--teal);font-weight:750}
+.map .map-credit{border-radius:6px 0 0 0;border-top:1px solid #cadbd5}
+@media(prefers-reduced-motion:no-preference){
+  .chart-axis b{transform-origin:bottom;animation:signal-bars .52s cubic-bezier(.19,1,.34,1) both}
+  .stat .stat-icon{transition:transform .18s ease}.stat:hover .stat-icon{transform:translateY(-2px) scale(1.06)}
+}
+@keyframes signal-bars{from{transform:scaleY(.04)}to{transform:scaleY(1)}}
+@media(max-width:850px){.hero{min-height:310px}.hero h1{font-size:clamp(2.6rem,7vw,4.3rem)}}
+@media(max-width:620px){
+  .hero{min-height:0;padding:25px 16px}.hero h1{font-size:clamp(2.15rem,9vw,3rem)}
+  .hero-copy{max-width:100%}.hero p:not(.eyebrow){max-width:80%}
+  .signal-scene{width:77%;opacity:.43;mask-image:linear-gradient(90deg,transparent,#000 43%)}
+  .scene-caption{display:none}.signal-chart{gap:2px;padding:12px 6px}.signal-chart li{grid-template-rows:17px 115px 18px}.signal-chart small{font-size:.65rem}
+}

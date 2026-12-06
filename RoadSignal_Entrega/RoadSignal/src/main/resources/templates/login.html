@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es-CR" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Ingresar · RoadSignal</title>
+<link rel="stylesheet" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css">
+<link rel="stylesheet" href="/acceso.css"></head>
+<body data-bs-theme="dark"><main class="card shadow p-4 p-sm-5">
+<p class="text-info mb-2 fw-semibold">RoadSignal · Heredia</p><h1 class="h2">Iniciar sesión</h1>
+<p class="text-secondary">Ingresá para registrar un reporte o consultar su estado.</p>
+<p class="alert alert-warning" role="alert" th:if="${param.error}">Revisá el correo y la contraseña.</p>
+<p class="alert alert-success" role="status" th:if="${param.nueva}">Cuenta creada. Ya podés iniciar sesión.</p>
+<p class="alert alert-info" role="status" th:if="${param.salida}">Sesión cerrada.</p>
+<form method="post" th:action="@{/login}" class="vstack gap-3">
+<label class="form-label">Correo electrónico<input class="form-control" name="username" type="email" autocomplete="username" required></label>
+<label class="form-label">Contraseña<input class="form-control" name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit" class="btn btn-info fw-semibold">Ingresar</button>
+</form>
+<a class="mt-3" href="/registro">Crear cuenta ciudadana</a></main></body></html>

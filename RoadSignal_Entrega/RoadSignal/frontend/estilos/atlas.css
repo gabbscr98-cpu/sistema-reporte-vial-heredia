@@ -1,0 +1,110 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+:root {
+  --head-font:"Space Grotesk","Bahnschrift","Segoe UI",sans-serif;
+  --body-font:"Manrope","Segoe UI",sans-serif;
+  --atlas-a:#91f7f3;--atlas-b:#bdacff;--atlas-c:#ffa7c7;
+  font-family:var(--body-font);
+}
+:where(h1,h2,h3),.brand strong,.stat strong,.dispatch-count,.comparison-distance strong{font-family:var(--head-font)}
+.page-head h1{letter-spacing:-.047em;font-size:clamp(2rem,4vw,3.35rem)}
+.hero h1{letter-spacing:-.064em;line-height:.97;font-weight:700}
+.hero p:not(.eyebrow){font-size:clamp(.93rem,1.5vw,1.06rem)}
+.hero .eyebrow,.nav-title,.scene-caption{font-family:var(--head-font)}
+.hero{background:
+ radial-gradient(ellipse at 81% 40%,#367bbf91,transparent 59%),
+ radial-gradient(ellipse at 61% 96%,#8151b96d,transparent 47%),
+ linear-gradient(130deg,#111932,#18264a 49%,#17213d);border-color:#6b7bad}
+.hero::before{opacity:.59;mask-image:none;background:
+ linear-gradient(90deg,transparent 97%,#9cc7ec34 97%) 0 0/27px 27px,
+ linear-gradient(0deg,transparent 97%,#9cc7ec34 97%) 0 0/27px 27px,
+ radial-gradient(circle at 1px 1px,#afc6ff55 1px,transparent 1.5px) 0 0/54px 54px}
+.hero .signal-scene{width:61%;mask-image:linear-gradient(90deg,transparent,#000 25%)}
+.site-atmosphere>div:last-child{background:
+ radial-gradient(circle at 1px 1px,#a9c1ff55 1px,transparent 1.6px) 0 0/22px 22px,
+ repeating-radial-gradient(ellipse at 85% 15%,transparent 0 33px,#a3aefb24 35px 36px,transparent 37px 51px)}
+.panel,.stat{overflow:clip;box-shadow:0 19px 44px #060a2070}
+.panel-head{padding-block:14px;background:linear-gradient(107deg,#263859,#1a2748 61%,#2b294d)}
+.panel-head>svg,.tool-icon,.stat-icon{border-color:#aec8ff6b;box-shadow:inset 0 1px #fff6,inset 0 -4px #070f3c38,0 6px 14px #060a22af}
+.tool-deck button{min-height:94px}
+.tool-deck strong,.board-ticket strong,.movement strong{font-family:var(--head-font);font-size:.93rem}
+.tool-deck button::before{content:"";position:absolute;inset:0;opacity:.14;pointer-events:none;background:repeating-linear-gradient(123deg,transparent 0 39px,#c5c8ff35 40px 41px,transparent 42px 62px)}
+.draft-strip,.receipt{border-left:3px solid var(--section-tone)}
+.comparison-card{background:linear-gradient(140deg,#273a62,#3e3564)}
+.footer{background:#111a2a8a}
+
+.map{background-color:#172841;background-image:
+ linear-gradient(35deg,transparent 48%,#2b4875 49% 50%,transparent 51%),
+ linear-gradient(132deg,transparent 48%,#2e4c6a 49% 50%,transparent 51%),
+ radial-gradient(ellipse at 70% 38%,#344e7c,#172940 76%)}
+.map.atlas-explorer{height:clamp(430px,68vh,720px)}
+.atlas-toolbar{position:absolute;top:10px;left:10px;right:60px;display:flex;gap:4px;pointer-events:none;flex-wrap:wrap;z-index:3}
+.atlas-toolbar button{pointer-events:auto;background:#152238f2;color:#edf5ff;border-color:#64749a;padding:5px 9px;min-height:34px;box-shadow:0 3px 11px #14234351}
+.atlas-toolbar button[aria-pressed=true]{background:#d5d1ff;color:#202442;border-color:#f0ebff}
+.map[data-atlas=night] .map-layer:first-child img{filter:invert(1) hue-rotate(181deg) saturate(.67) brightness(.83) contrast(1.17)}
+.map[data-atlas=street] .map-layer:first-child img{filter:saturate(.82) contrast(1.04) brightness(1.01)}
+.map .map-ctrl{z-index:3}
+.map .map-fallback{top:55px;background:#212c4e;z-index:2}
+.atlas-instruments{position:absolute;bottom:15px;left:12px;display:flex;gap:5px;align-items:stretch;pointer-events:none}
+.atlas-instruments span{display:grid;place-items:center;text-align:center;font:700 .7rem/1.05 var(--head-font);min-height:24px;background:#111b31ef;color:#ecf4ff;white-space:nowrap;border:1px solid #8295b7;border-radius:5px;padding:3px 5px}
+.atlas-instruments [data-scale]{box-sizing:content-box;border-bottom:2px solid #a8e7ff;min-width:25px}
+.atlas-halos i{position:absolute;width:116px;height:116px;transform:translate(-50%,-50%);border-radius:100%;background:radial-gradient(circle,#ffd2e998,#f8728699 31%,#f56e734f 58%,transparent 73%)}
+.atlas-references span{display:none;position:absolute;top:0;left:0;white-space:nowrap;margin:5px 0 0 6px;font-size:.65rem;font-weight:750;background:#202943db;border:1px solid #7a88aa;color:#e8e9ff;border-radius:5px;padding:2px 4px}
+.atlas-references.is-fallback span{display:block}
+.map-marker.atlas-group{font:800 .92rem var(--head-font);color:#201f42;background:linear-gradient(138deg,#e9f7ff,#bcabff 68%,#f1caff);border-color:#fff;box-shadow:0 4px 15px #13163b94,0 0 0 5px #827adf44}
+.map-marker.atlas-focused{outline:3px solid #e8fbff;box-shadow:0 4px 12px #12173ba3,0 0 0 8px #8c71ef6b;z-index:2}
+.atlas-cluster-panel{position:absolute;left:10px;bottom:46px;width:min(280px,calc(100% - 73px));max-height:55%;overflow:auto;z-index:5;background:#1a2441;border:1px solid #7685ae;border-radius:12px;padding:7px;box-shadow:0 12px 24px #0d143a95;color:#fbfaff}
+.atlas-cluster-panel header{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px;padding-left:5px}
+.atlas-cluster-panel .icon-button{width:30px;height:30px}
+.atlas-cluster-item{background:#2b3b60;color:#fff;border:1px solid #667aa1;border-radius:8px;width:100%;margin-bottom:4px;padding:7px;display:grid;gap:3px;text-align:left;font-size:.78rem}
+.atlas-cluster-item:hover{background:#3b4c79}.atlas-cluster-item span{color:#d6dfff;font-size:.7rem}
+.map-credit{z-index:2}
+
+.signal-intro[open]{background:
+ radial-gradient(ellipse at 46% 26%,#623e9aa6,transparent 55%),
+ radial-gradient(ellipse at 74% 66%,#2649a082,transparent 58%),
+ linear-gradient(145deg,#0a132a,#151f42 55%,#1a183b)}
+.launch-terrain{position:absolute;left:0;top:7%;width:100%;height:84%;opacity:.83;pointer-events:none;mask-image:linear-gradient(transparent,black 15%,black 85%,transparent)}
+.intro-identity{position:relative;z-index:4;align-self:start;margin-top:clamp(45px,12vh,125px)}
+.intro-identity h2{font-family:var(--head-font);font-weight:700;font-size:clamp(3rem,9vw,8.1rem);text-shadow:0 4px 28px #121625}
+.intro-identity h2 span{background:linear-gradient(108deg,#a8fafd,#b9adfb 60%,#ffc1dd);background-clip:text;color:transparent}
+.intro-symbol{width:clamp(60px,9vw,103px);position:relative;isolation:isolate;transform-style:preserve-3d}
+.intro-symbol::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,#a5edff,#947bdf 60%,#ef9cc7);transform:translate(5px,9px) translateZ(-8px);box-shadow:0 15px 30px #0a0e269e}
+.launch-traces{position:absolute;inset:0;overflow:hidden;pointer-events:none;perspective:700px}
+.launch-traces i{position:absolute;height:2px;top:57%;left:-35%;width:65%;background:linear-gradient(90deg,transparent,#99b7ff9a,#e3f5ff,transparent);transform:rotate(-29deg)}
+.launch-traces i:nth-child(2){top:77%;left:-8%;transform:rotate(12deg);background:linear-gradient(90deg,transparent,#ffaec6,#f5e0ec,transparent)}
+.launch-traces i:nth-child(3){top:44%;left:47%;transform:rotate(28deg)}
+.launch-traces i:nth-child(4){top:62%;left:56%;transform:rotate(-15deg);background:linear-gradient(90deg,transparent,#a3ffe8,#c8fff9,transparent)}
+.launch-traces i:nth-child(5){top:84%;left:12%;transform:rotate(-34deg)}
+.launch-traces i:nth-child(6){top:28%;left:32%;transform:rotate(6deg)}
+.launch-footer{position:absolute;z-index:4;inset:auto 0 6%;margin:auto;width:min(480px,87vw);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;color:#bacbff;font:600 .71rem var(--head-font);letter-spacing:.06em}
+.launch-track{height:3px;border-radius:8px;overflow:hidden;background:#51609169}
+.launch-track i{display:block;height:100%;background:linear-gradient(90deg,#8cddff,#bd96ff,#ffc1d5);box-shadow:0 0 15px #bdb2ff}
+@media(prefers-reduced-motion:no-preference){
+  .signal-intro[open]{animation:atlas-out 5.5s linear both}
+  .signal-intro[open] .intro-symbol{animation:atlas-emblem 1.9s cubic-bezier(.2,.75,.14,1) .12s both}
+  .signal-intro[open] .intro-identity h2{animation:atlas-word 1.48s cubic-bezier(.19,1,.25,1) .88s both}
+  .signal-intro[open] p{animation:spectrum-detail .7s 1.8s both}
+  .signal-intro[open] .launch-terrain{animation:atlas-city 4.9s cubic-bezier(.17,.72,.22,1) .22s both}
+  .signal-intro[open] .launch-traces i{animation:atlas-trace 2.7s ease-in-out 2 both}
+  .signal-intro[open] .launch-traces i:nth-child(2n){animation-delay:.24s}
+  .signal-intro[open] .launch-traces i:nth-child(3n){animation-delay:.43s}
+  .signal-intro[open] .launch-track i{animation:atlas-progress 5.5s linear both;transform-origin:left}
+  .atlas-cluster-panel:not([hidden]){animation:spectrum-panel .23s ease-out both}
+  .atlas-halos i{animation:atlas-halo .45s ease-out both}
+  .atlas-focused{animation:atlas-pin .5s ease-out}
+  .panel-head>svg,.tool-icon,.stat-icon,.brand-icon{transition:transform .26s cubic-bezier(.2,.85,.3,1.23),box-shadow .2s}
+  .panel-head:hover>svg,.tool-deck button:hover .tool-icon,.stat:hover .stat-icon{transform:translateY(-3px) rotate(-6deg) scale(1.08)}
+}
+@keyframes atlas-out{0%,89%{opacity:1}100%{opacity:0}}
+@keyframes atlas-emblem{0%{opacity:0;transform:perspective(600px) rotateY(95deg) rotateX(60deg) translateY(40px) scale(.5)}65%{opacity:1;transform:perspective(600px) rotateY(-12deg) rotateX(-9deg) scale(1.08)}100%{opacity:1;transform:perspective(600px) rotateY(0) rotateX(0) scale(1)}}
+@keyframes atlas-word{from{opacity:0;transform:translateY(19px) scale(.92);filter:blur(11px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes atlas-city{from{opacity:0;transform:translateY(18vh) scale(.73)}40%,100%{opacity:.83;transform:translateY(0) scale(1)}}
+@keyframes atlas-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes atlas-trace{0%,100%{opacity:0;clip-path:inset(0 100% 0 0)}55%{opacity:.71;clip-path:inset(0)}}
+@keyframes atlas-halo{from{opacity:0;scale:.65}to{opacity:1;scale:1}}
+@keyframes atlas-pin{0%{scale:1}52%{scale:1.2}100%{scale:1}}
+@media(max-width:760px){.launch-terrain{top:23%;height:66%}.intro-identity{margin-top:11vh}.map.atlas-explorer{height:clamp(360px,57vh,480px)}.hero .signal-scene{width:80%;opacity:.52}}
+@media(prefers-reduced-motion:reduce){.signal-intro .launch-terrain,.signal-intro .launch-traces{display:none}}
+@media print{.site-atmosphere{display:none}}
+

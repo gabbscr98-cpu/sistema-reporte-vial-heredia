@@ -1,0 +1,1 @@
+body{min-height:100dvh;margin:0;display:grid;place-items:center;padding:1rem;background:radial-gradient(ellipse at 83% 24%,#334171,transparent 65%),radial-gradient(ellipse at 11% 78%,#235859,transparent 60%),#0b1827}.card{width:min(100%,31rem);border-color:#6587a7;background:#182b44}.form-control{margin-top:.35rem}.card small{display:block;margin-top:.4rem;color:#c6d6ec}
