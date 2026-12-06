@@ -1,1 +1,188 @@
-body{min-height:100dvh;margin:0;display:grid;place-items:center;padding:1rem;background:radial-gradient(ellipse at 83% 24%,#334171,transparent 65%),radial-gradient(ellipse at 11% 78%,#235859,transparent 60%),#0b1827}.card{width:min(100%,31rem);border-color:#6587a7;background:#182b44}.form-control{margin-top:.35rem}.card small{display:block;margin-top:.4rem;color:#c6d6ec}
+:root {
+  color-scheme: dark;
+  --ink:#f5f6ed;
+  --muted:#b8c4c7;
+  --gold:#ffd69b;
+  --mint:#a8f8d6;
+  --edge:#35474e;
+  font-family:Manrope,system-ui,sans-serif;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  color:var(--ink);
+  min-height:100dvh;
+  padding:clamp(12px,3vw,44px);
+  display:grid;
+  place-items:center;
+  background:radial-gradient(ellipse at 10% 80%,#16332e,transparent 52%),radial-gradient(ellipse at 89% 13%,#263848,transparent 52%),#0b1016;
+}
+.access-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);
+  width:min(1160px,100%);
+  border:1px solid #4c5d5d;
+  border-radius:28px;
+  overflow:hidden;
+  background:#131d22;
+  box-shadow:0 35px 95px #030709ba,inset 0 1px #e0f4e915;
+}
+.access-visual {
+  position:relative;
+  isolation:isolate;
+  min-height:650px;
+  padding:clamp(26px,4.8vw,67px);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  overflow:hidden;
+  border-right:1px solid var(--edge);
+  background:linear-gradient(180deg,#111c29 0%,#13233842 42%,#10191ef7 98%),url("/heredia-dusk.webp") 57% 56%/cover,#263b46;
+}
+.access-brand {display:flex;align-items:center;gap:12px;font:700 2rem/1 Outfit,system-ui,sans-serif;letter-spacing:-.055em}
+.access-signal {color:var(--gold)}
+.access-mark {display:grid;place-items:center;width:52px;height:52px;border:1px solid #fff3;box-shadow:0 8px 30px #050b13a0,inset 0 1px #fff4;background:linear-gradient(145deg,#42675e,#1b3237 61%);border-radius:17px;color:#effff8}
+.access-mark svg {width:33px;height:33px}
+.access-story {position:relative;z-index:2}
+.access-story p {color:var(--gold);font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.access-story h2 {font:700 clamp(3.8rem,8vw,8.5rem)/.78 Outfit,system-ui,sans-serif;margin:20px 0 27px;letter-spacing:-.075em}
+.access-story em {color:var(--gold);font-style:normal}
+.access-route {height:2px;width:min(100%,325px);background:linear-gradient(90deg,var(--gold),#ffe1a72e);display:flex;justify-content:space-between;align-items:center;margin-top:34px}
+.access-route i {width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 18px #ffcc7e91}
+.access-art {position:absolute;pointer-events:none;inset:0;overflow:hidden;perspective:620px}
+.access-art i {
+  position:absolute;width:56%;aspect-ratio:1;left:42%;top:15%;border-radius:50%;
+  border:1px solid #fbd99880;transform:rotateX(57deg) rotateZ(-25deg);
+  box-shadow:inset 0 0 40px #ffdb9630,0 0 25px #23203170;
+  animation:access-sweep 7s ease-in-out infinite alternate;
+}
+.access-art i:nth-child(2) {scale:.76;animation-delay:-2s}
+.access-art i:nth-child(3) {scale:.52;animation-delay:-4s}
+.access-art b {position:absolute;left:74%;top:38%;width:10px;height:10px;border:2px solid #fff3da;border-radius:50%;background:#ffb874;box-shadow:0 0 20px 7px #ffb87482;animation:access-beacon 4s ease-in-out infinite alternate}
+.access-art b:nth-of-type(2) {left:58%;top:41%;scale:.62;animation-delay:-2s}
+.access-art b:nth-of-type(3) {left:84%;top:34%;scale:.75;animation-delay:-3s}
+.access-content {display:grid;align-items:center;padding:clamp(24px,5vw,75px);background:radial-gradient(ellipse at 100% 0%,#273e3a77,transparent 55%),#131c22}
+.access-inner {width:100%;max-width:440px;margin:auto;animation:access-in .58s ease both}
+.access-tabs {display:flex;gap:4px;border-bottom:1px solid var(--edge);margin-bottom:clamp(30px,5vw,62px)}
+.access-tabs a {text-decoration:none;color:var(--muted);padding:12px 13px;font-size:.86rem;font-weight:750;border-bottom:2px solid transparent}
+.access-tabs a[aria-current] {border-color:var(--mint);color:var(--mint)}
+.access-tabs a:hover {color:white}
+.access-content h1 {font:700 clamp(2.7rem,5vw,4rem)/.94 Outfit,system-ui,sans-serif;margin:0;letter-spacing:-.055em}
+.access-description {color:var(--muted);margin:15px 0 27px;line-height:1.62;font-size:.94rem}
+.access-form {display:grid;gap:14px}
+.access-form label {display:grid;gap:8px;font-size:.88rem;font-weight:750}
+.access-form input {font:inherit;min-width:0;width:100%;min-height:49px;padding:10px 14px;border:1px solid var(--edge);border-radius:11px;background:#0d161b;color:var(--ink);transition:border-color .2s ease,background .2s ease}
+.access-form input:focus {background:#132329;border-color:var(--mint)}
+.access-form small {color:var(--muted);margin-top:-6px}
+.access-form button {
+  color:#11241f;background:linear-gradient(117deg,#c8fce4,#95e9ca);border:1px solid #d9fff0;border-radius:12px;
+  min-height:51px;padding:10px 16px;font:800 .94rem Manrope,system-ui,sans-serif;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+  box-shadow:0 10px 25px #a4f3d02c;transition:box-shadow .2s ease,translate .2s ease;
+}
+.access-form button:hover {translate:0 -2px;box-shadow:0 13px 30px #a4f3d04e}
+.access-form button span {font-size:1.25rem}
+:focus-visible {outline:2px solid var(--mint);outline-offset:4px}
+.access-alert {margin:0 0 17px;padding:11px 13px;border:1px solid var(--edge);border-radius:10px;background:#223847;color:#d8ebff}
+.access-alert.warning {color:#ffe1ba;background:#3d2d26;border-color:#7d5f46}
+.access-alert.success {color:#c8ffdf;background:#203d32;border-color:#497663}
+@keyframes access-in {from {opacity:0;translate:0 12px} to {opacity:1;translate:none}}
+@keyframes access-sweep {from {opacity:.42;rotate:-5deg} to {opacity:.92;rotate:5deg}}
+@keyframes access-beacon {from {opacity:.5;translate:0 3px} to {opacity:1;translate:0 -3px}}
+@media (max-width:760px) {
+  .access-layout {grid-template-columns:1fr;border-radius:20px}
+  .access-visual {min-height:230px;border-right:0;border-bottom:1px solid var(--edge);padding:19px 23px}
+  .access-brand {font-size:1.48rem}
+  .access-mark {width:39px;height:39px;border-radius:12px}
+  .access-mark svg {width:26px;height:26px}
+  .access-story p {font-size:.7rem}
+  .access-story h2 {font-size:clamp(2.9rem,12vw,5rem);margin:10px 0;line-height:.86}
+  .access-route {display:none}
+  .access-art {opacity:.68}
+  .access-content {padding:22px}
+  .access-tabs {margin-bottom:24px}
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important}
+}
+
+/* Fondos del acceso y el registro. */
+body {
+  background:
+    radial-gradient(ellipse at 2% 9%,#283451,transparent 44%),
+    radial-gradient(ellipse at 93% 93%,#48374e,transparent 53%),#0c1523;
+}
+.access-layout {
+  border-color:#6f829a;
+  box-shadow:0 38px 105px #050919bf,inset 0 1px #e0e8f421;
+}
+.access-visual {
+  background:
+    linear-gradient(185deg,#17223b 0%,#1628453d 51%,#121d32ee 98%),
+    url("/heredia-dusk.webp") 57% 56%/cover,#263b46;
+}
+.access-visual::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:
+    radial-gradient(circle at 1px 1px,#dcefff63 1px,transparent 1.5px) 0 0/13px 13px,
+    repeating-radial-gradient(ellipse at 92% 30%,transparent 0 21px,#d2e6ff24 22px 23px,transparent 24px 38px);
+  mask-image:radial-gradient(ellipse at 80% 39%,#000 0%,transparent 69%);
+}
+.access-content {
+  background:
+    repeating-radial-gradient(ellipse at 109% 96%,transparent 0 22px,#b1ccee16 23px 24px,transparent 25px 39px),
+    radial-gradient(ellipse at 83% 13%,#34526d 0%,transparent 63%),#182539;
+}
+.access-layout:has(a[href="/registro"][aria-current]) .access-content {
+  background:
+    repeating-radial-gradient(ellipse at 109% 96%,transparent 0 22px,#f6cbef19 23px 24px,transparent 25px 39px),
+    radial-gradient(ellipse at 83% 13%,#5d456e 0%,transparent 63%),#20253c;
+}
+.access-tabs {border-color:#7489a88c}
+.access-tabs a[aria-current] {color:#fce7b2;border-color:#fce7b2}
+.access-form input {background:#112137;border-color:#6785a2}
+.access-form input:focus {background:#1e3550}
+.access-form button {
+  background:linear-gradient(120deg,#fff0bf,#d0ebb6);
+  color:#21332f;border-color:#fff1cc;box-shadow:0 10px 27px #d4e4af39;
+}
+.access-mark {background:linear-gradient(145deg,#649590,#2a3d62 61%)}
+
+/* Formulario claro sobre el fondo fotográfico. */
+.access-content {
+  --ink:#162b39;
+  --muted:#465d66;
+  --edge:#a8b9b5;
+  color-scheme:light;
+  color:var(--ink);
+  background:
+    repeating-radial-gradient(ellipse at 108% 98%,transparent 0 23px,#3b756e14 24px 25px,transparent 26px 40px),
+    linear-gradient(159deg,#f3eee2 0%,#f9f6ec 48%,#e5ede1 100%);
+}
+.access-layout:has(a[href="/registro"][aria-current]) .access-content {
+  background:
+    repeating-radial-gradient(ellipse at 108% 98%,transparent 0 23px,#805e7218 24px 25px,transparent 26px 40px),
+    linear-gradient(159deg,#f2ede3,#fcf5e5 57%,#ede4e6);
+}
+.access-tabs {
+  gap:5px;padding:4px;
+  background:#e5e9df;border:1px solid #adbdb7;border-radius:12px;
+}
+.access-tabs a {flex:1;text-align:center;border:1px solid transparent;border-radius:8px}
+.access-tabs a[aria-current] {
+  color:#184e4a;border-color:#9eafa8;background:#fafcf4;
+  box-shadow:0 3px 8px #284a4534;
+}
+.access-tabs a:hover {color:#123938;background:#f8faf2}
+.access-form input {background:#fffdf7;color:#1d3441;border-color:#859d9a}
+.access-form input:focus {background:#fff;border-color:#2b6b65}
+.access-content :focus-visible {outline-color:#25645d}
+.access-form button {
+  color:#f4fff3;border-color:#1a5d5e;background:linear-gradient(117deg,#245e5f,#2c7372);
+  box-shadow:0 9px 22px #25646645;
+}
+.access-form button:hover {box-shadow:0 13px 26px #296c645e}
+.access-content .access-alert {background:#e4ecf3;color:#26485c;border-color:#9ab0be}
+.access-content .warning {background:#fff0d9;color:#6d3819;border-color:#d7aa79}
+.access-content .success {background:#e5f1df;color:#264e37;border-color:#99b794}
+.access-visual .access-brand {width:max-content;max-width:100%}
+.access-visual .access-story h2 {text-shadow:0 13px 22px #070f1ea8}

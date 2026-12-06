@@ -1,0 +1,305 @@
+/* Maquetas de la portada y del formulario. El lienzo solo ocupa la capa decorativa. */
+.hero.hero-cover .diorama-canvas {
+  z-index:1;
+  width:64%;
+  height:100%;
+  top:3%;
+  right:-4%;
+  opacity:0;
+  mask-image:none;
+  object-fit:initial;
+  pointer-events:none;
+  filter:drop-shadow(0 18px 22px #090f256b);
+}
+.hero.hero-cover .diorama-canvas.ready {opacity:1}
+.hero.hero-cover:has(.diorama-canvas.ready) .hero-art {display:none}
+.hero.hero-cover:has(.diorama-canvas.ready) .hero-track {opacity:.65}
+.hero.hero-cover .hero-copy {z-index:3}
+.page-head.repair-cover {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(230px,.58fr);
+  grid-template-areas:"description scenery" "action scenery";
+  align-items:center;
+  row-gap:13px;
+  min-height:220px;
+  background:
+    radial-gradient(ellipse at 83% 53%,#6da88f52,transparent 61%),
+    linear-gradient(110deg,#203a45,#1b3a40);
+}
+.repair-cover > div:not(.road-render) {grid-area:description;align-self:end}
+.repair-cover > .button {grid-area:action;justify-self:start;align-self:start}
+.repair-diorama {
+  grid-area:scenery;
+  display:block;
+  width:100%;
+  height:clamp(155px,17vw,248px);
+  opacity:0;
+  pointer-events:none;
+  filter:drop-shadow(0 10px 12px #0b1a258a);
+}
+.repair-diorama.ready {opacity:1}
+.repair-cover:not(:has(.repair-diorama.ready)) {grid-template-columns:1fr;grid-template-areas:"description" "action"}
+.repair-diorama:not(.ready) {display:none}
+
+/* Los marcadores comparten pictogramas con la maqueta interactiva. */
+.map .atlas-markers .map-marker:not(.selected) {
+  --pin-surface:#2b211c;
+  --pin-edge:#f5bb83;
+  --pin-ink:#ffecd1;
+  isolation:isolate;
+  width:44px;height:44px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  box-shadow:none;
+  outline:none;
+  color:var(--pin-ink);
+}
+.map .atlas-markers .map-marker.progress {--pin-surface:#173948;--pin-edge:#8fd4ee;--pin-ink:#e2f8ff}
+.map .atlas-markers .map-marker.done {--pin-surface:#174235;--pin-edge:#90dab0;--pin-ink:#e5fff0}
+.map .atlas-markers .map-marker:not(.selected,.atlas-group) {transform:translate(-50%,-70%)}
+.map .atlas-markers .map-marker:not(.selected,.atlas-group)::before {
+  content:"";position:absolute;inset:7px 6px 6px;
+  z-index:-1;
+  border-radius:10px 10px 11px 11px;
+  border:1px solid var(--pin-edge);
+  background:linear-gradient(148deg,color-mix(in srgb,var(--pin-edge) 22%,var(--pin-surface)),var(--pin-surface) 75%);
+  box-shadow:0 3px 6px #071020a8,inset 0 1px #fff4;
+}
+.map .atlas-markers .map-marker:not(.selected,.atlas-group)::after {
+  content:"";position:absolute;z-index:-2;
+  left:17px;top:32px;width:10px;height:10px;
+  transform:rotate(45deg);
+  border-right:1px solid var(--pin-edge);border-bottom:1px solid var(--pin-edge);
+  background:var(--pin-surface);
+}
+.map .atlas-markers .map-marker:not(.selected) .pin-glyph {
+  transform:translateY(-.5px);
+  background:none;
+}
+.map .atlas-markers .pin-glyph svg {width:21px;height:21px;stroke-width:1.8}
+.map .atlas-markers .map-marker.atlas-group {
+  width:56px;height:44px;transform:translate(-50%,-60%);
+  border-radius:9px;color:#f5faff;
+}
+.map .atlas-markers .map-marker.atlas-group::before {
+  content:"";position:absolute;top:35px;left:24px;width:8px;height:8px;z-index:-1;
+  background:#142c42;border-right:1px solid #a0b7c8;border-bottom:1px solid #a0b7c8;
+  transform:rotate(45deg);
+}
+.map .atlas-markers .map-marker.atlas-group::after {display:none}
+.cluster-face {
+  width:56px;height:34px;display:grid;grid-template-columns:22px 1fr;grid-template-rows:24px 3px;
+  align-items:center;justify-items:center;gap:0 2px;overflow:hidden;
+  background:linear-gradient(140deg,#25465d,#102438);color:#f4fcf8;
+  border:1px solid #9fb7c8;border-radius:10px 5px 10px 5px;
+  box-shadow:0 4px 8px #091a2bac,inset 0 1px #fff4;
+}
+.cluster-glyph {width:19px;height:19px;display:grid;place-items:center;color:#c6ede2;background:#101e31;border:1px solid #6b9ba466;border-radius:5px}
+.map .atlas-markers .cluster-glyph svg {width:13px;height:13px;stroke-width:1.9}
+.cluster-total {font:760 .86rem var(--head-font);letter-spacing:-.03em;line-height:1;justify-self:start}
+.cluster-meter {grid-column:1/-1;width:calc(100% - 8px);height:3px;border-radius:4px;background:var(--cluster-colors,#b1c5e2)}
+.map .atlas-markers .map-marker:not(.selected,.atlas-group):is(:hover,:focus-visible,.atlas-focused)::before,
+.map .atlas-markers .atlas-group:is(:hover,:focus-visible,.atlas-focused) .cluster-face {
+  outline:2px solid #fff5ce;outline-offset:1px;
+}
+.map .atlas-markers .map-marker:focus-visible {z-index:7}
+.city-preview .city-pin {
+  border-radius:10px;width:34px;height:34px;
+}
+.city-preview .city-pin span {display:grid;place-items:center}
+.city-preview .city-pin svg {width:20px;height:20px;stroke-width:1.8}
+@media (prefers-reduced-motion:no-preference) {
+  .hero.hero-cover .diorama-canvas.ready,.repair-diorama.ready {animation:diorama-in .74s var(--studio-ease) both}
+}
+@keyframes diorama-in {from {opacity:0;translate:0 15px} to {opacity:1;translate:none}}
+@media(max-width:780px) {
+  .page-head.repair-cover {grid-template-columns:minmax(0,1fr) minmax(160px,.55fr)}
+}
+@media(max-width:620px) {
+  .hero.hero-cover:has(.diorama-canvas.ready) {align-items:flex-start;min-height:550px;padding-bottom:248px}
+  .hero.hero-cover .diorama-canvas {top:auto;bottom:9px;right:0;width:100%;height:245px}
+  .hero.hero-cover .hero-coordinates {bottom:12px}
+  .page-head.repair-cover {
+    min-height:0;grid-template-columns:1fr;grid-template-areas:"description" "scenery" "action";
+    row-gap:9px;
+  }
+  .repair-diorama {height:170px}
+  .city-preview .city-pin {width:30px;height:30px}
+  .city-preview .city-pin svg {width:17px;height:17px}
+}
+
+/* Señales con siluetas distintas y placas para los grupos. */
+.map .atlas-markers .map-marker.pending:not(.atlas-group) .pin-glyph {color:#fff0d5}
+.map .atlas-markers .map-marker.progress:not(.atlas-group)::before {border-radius:5px}
+.map .atlas-markers .map-marker.done:not(.atlas-group)::before {border-radius:12px 12px 5px 5px}
+.map .atlas-markers .map-marker.pending:not(.atlas-group)::before {
+  inset:7px 8px 8px;
+  transform:rotate(45deg);border-radius:6px;
+  background:linear-gradient(144deg,#8d4b27,#42261e);
+}
+.map .atlas-markers .map-marker.pending:not(.atlas-group)::after {display:none}
+.map .atlas-markers .map-marker.progress:not(.atlas-group)::before {
+  background:linear-gradient(144deg,#426b89,#142c4a);
+}
+.map .atlas-markers .map-marker.done:not(.atlas-group)::before {
+  background:linear-gradient(144deg,#38765d,#162f2d);
+}
+
+/* Ilustración y luces en capas separadas para conservar la nitidez al animar. */
+.road-render {
+  --perspective-x:0px;
+  --perspective-y:0px;
+  position:relative;
+  isolation:isolate;
+  pointer-events:none;
+  display:none;
+  aspect-ratio:1;
+  background:radial-gradient(ellipse at 50% 52%,#0d1d37,#12263a00 68%);
+}
+.road-render.ready {display:block}
+.road-render img {
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  display:block;object-fit:contain;
+  mask-image:radial-gradient(ellipse at 50% 51%,#000 38%,#000 58%,transparent 79%);
+  transform:translate(var(--perspective-x),var(--perspective-y));
+}
+.road-render--operations {
+  position:absolute;
+  width:min(59%,390px);
+  right:0;
+  top:50%;
+  transform:translateY(-49%);
+  z-index:2;
+}
+.hero.hero-cover:has(.road-render.ready) .hero-art,
+.hero.hero-cover:has(.road-render.ready) .diorama-canvas {display:none}
+.hero.hero-cover:has(.road-render.ready) .hero-track {opacity:.26}
+.road-render--repair {
+  grid-area:scenery;
+  width:min(100%,260px);
+  margin:auto;
+}
+.repair-cover:has(.road-render.ready) {grid-template-columns:minmax(0,1fr) minmax(195px,.63fr);grid-template-areas:"description scenery" "action scenery"}
+.repair-cover:has(.road-render.ready) .repair-diorama {display:none}
+.road-lamp,.road-scan {
+  position:absolute;
+  width:17%;
+  height:9%;
+  border-radius:50%;
+  filter:blur(9px);
+  opacity:.23;
+  background:radial-gradient(ellipse,#77dfff6c,transparent 71%);
+  mix-blend-mode:screen;
+  left:27%;top:46%;
+  transform:translate(var(--perspective-x),var(--perspective-y));
+}
+.road-lamp--background {left:54%;top:26%;width:31%;height:20%;opacity:.26}
+.road-render--repair .road-lamp {background:radial-gradient(ellipse,#ffc176af,transparent 72%)}
+.road-render--repair .road-lamp--truck {left:57%;top:42%}
+.road-render--repair .road-lamp--background {left:25%;top:35%;width:20%}
+.road-scan {
+  position:absolute;left:55%;top:26%;width:29%;height:17%;
+  opacity:0;
+  border-radius:20%;
+  background:linear-gradient(0deg,transparent 30%,#8bddff6a 49%,transparent 61%);
+  filter:blur(4px);
+}
+.road-render--repair .road-scan {display:none}
+.road-render[data-status=pending] .road-lamp--background {background:radial-gradient(ellipse,#ffd38ab8,transparent 71%)}
+.road-render[data-status=done] .road-lamp--background {background:radial-gradient(ellipse,#8effc6b7,transparent 71%)}
+@media(prefers-reduced-motion:no-preference) {
+  .road-render img {transition:transform .34s var(--studio-ease)}
+  .road-render.is-visible .road-lamp--truck {animation:road-light-truck 1.85s ease-in-out infinite}
+  .road-render.is-visible .road-lamp--background {animation:road-light-building 5.8s ease-in-out infinite alternate}
+  .road-render.is-visible .road-scan {animation:road-screen-scan 4.7s ease-in-out infinite}
+}
+@keyframes road-light-truck {0%,100% {opacity:.12} 20% {opacity:.78} 34% {opacity:.32} 46% {opacity:.67} 64% {opacity:.12}}
+@keyframes road-light-building {from {opacity:.15} to {opacity:.63}}
+@keyframes road-screen-scan {0%,17% {opacity:0;translate:0 -15%} 36% {opacity:.66} 72%,100% {opacity:0;translate:0 38%}}
+@media(max-width:760px) {
+  .road-render--operations {width:min(58%,340px);right:-2%}
+  .road-render--repair {width:min(100%,215px)}
+}
+@media(max-width:620px) {
+  .hero.hero-cover:has(.road-render.ready) {align-items:flex-start;min-height:510px;padding-bottom:226px}
+  .road-render--operations {width:min(100%,240px);right:50%;top:auto;bottom:0;transform:translateX(50%)}
+  .repair-cover:has(.road-render.ready) {grid-template-columns:1fr;grid-template-areas:"description" "scenery" "action"}
+  .road-render--repair {width:min(100%,207px)}
+}
+
+.page-head.scene-page:has(.road-render.ready) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(150px,29%);
+  grid-template-areas:"title model" "actions model";
+  align-items:center;
+  gap:12px clamp(14px,3vw,35px);
+  min-height:0;
+  background:
+    radial-gradient(ellipse at 84% 50%,color-mix(in srgb,var(--view-key) 34%,#12243b),transparent 54%),
+    linear-gradient(115deg,#183044,#122238);
+}
+.scene-page > div:first-child {grid-area:title;align-self:end}
+.scene-page > :is(.spatial-actions,.button) {grid-area:actions;align-self:start;justify-self:start}
+.scene-page .spatial-actions {justify-content:flex-start}
+.scene-page .road-render {
+  grid-area:model;
+  justify-self:center;
+  width:min(100%,218px);
+  margin-block:-14px;
+}
+.scene-page .road-lamp {background:radial-gradient(ellipse,var(--lamp,#71dfffbd),transparent 72%)}
+.scene-page .road-lamp--truck {left:var(--lamp-x,47%);top:var(--lamp-y,50%)}
+.scene-page .road-lamp--background {left:var(--back-x,29%);top:var(--back-y,32%);width:22%;height:18%}
+.scene-page .road-scan {display:none}
+.road-render--junction {--lamp:#6cffabce;--lamp-x:57%;--lamp-y:16%;--back-x:61%;--back-y:45%}
+.road-render--crew {--lamp:#ffbb76c9;--lamp-x:72%;--lamp-y:38%;--back-x:58%;--back-y:18%}
+.road-render--neighborhood {--lamp:#63dfffaf;--lamp-x:69%;--lamp-y:36%;--back-x:61%;--back-y:52%}
+.road-render--depot {--lamp:#65eed7b8;--lamp-x:35%;--lamp-y:34%;--back-x:57%;--back-y:56%}
+.road-render--archive {--lamp:#ffd18cba;--lamp-x:27%;--lamp-y:29%;--back-x:27%;--back-y:60%}
+.road-render--survey {--lamp:#67dcffca;--lamp-x:71%;--lamp-y:33%;--back-x:52%;--back-y:29%}
+.scene-page .road-render--survey .road-scan {display:block;left:33%;width:39%;top:37%}
+@media(prefers-reduced-motion:no-preference) {
+  .scene-page .road-render.is-visible .road-lamp--truck {animation:var(--glow-motion,road-scene-beacon) var(--glow-time,4s) ease-in-out infinite}
+  .road-render--junction {--glow-time:8.2s}
+  .scene-page .road-render--junction.is-visible .road-lamp--background {animation:road-crossing-reflection 8.2s ease-in-out infinite}
+  .road-render--crew {--glow-time:2.8s;--glow-motion:road-light-truck}
+  .road-render--neighborhood {--glow-time:5.1s;--glow-motion:road-kiosk-response}
+  .road-render--depot {--glow-time:3.4s}
+  .road-render--archive {--glow-time:10s;--glow-motion:road-heritage-lamp}
+  .road-render--survey {--glow-time:6.4s}
+}
+@keyframes road-scene-beacon {
+  0%,100% {opacity:.18}
+  32%,56% {opacity:.77}
+  78% {opacity:.32}
+}
+@keyframes road-crossing-reflection {
+  0%,100% {opacity:.12}
+  45% {opacity:.46}
+  66% {opacity:.19}
+}
+@keyframes road-kiosk-response {
+  0%,14%,100% {opacity:.13;scale:.82}
+  28% {opacity:.72;scale:1}
+  53% {opacity:.16;scale:1.22}
+}
+@keyframes road-heritage-lamp {
+  0%,100% {opacity:.25}
+  42% {opacity:.37}
+  47% {opacity:.26}
+  56%,78% {opacity:.50}
+}
+@media(max-width:620px) {
+  .page-head.scene-page:has(.road-render.ready) {
+    grid-template-columns:minmax(0,1fr) minmax(90px,31%);
+    grid-template-areas:"title model" "actions actions";
+    gap:12px;
+  }
+  .scene-page .road-render {width:min(100%,150px);margin-block:0}
+  .scene-page > div:first-child {align-self:center}
+}

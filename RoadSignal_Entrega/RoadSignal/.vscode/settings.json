@@ -1,0 +1,13 @@
+{
+  "files.exclude": {
+    "**/dist": true,
+    "**/target": true
+  },
+  "search.exclude": {
+    "**/dist": true,
+    "**/target": true,
+    "**/.env": true
+  },
+  "java.compile.nullAnalysis.mode": "automatic",
+  "java.configuration.updateBuildConfiguration": "interactive"
+}

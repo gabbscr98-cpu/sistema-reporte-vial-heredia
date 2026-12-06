@@ -46,19 +46,35 @@ class Accounts implements UserDetailsService {
 
     @Bean
     ApplicationRunner initialAdministrator(@Value("${roadsignal.admin-email}") String address,
-                                           @Value("${roadsignal.admin-password}") String password) {
+                                           @Value("${roadsignal.admin-password}") String password,
+                                           @Value("${roadsignal.team-admin-email}") String teamAddress,
+                                           @Value("${roadsignal.team-admin-password}") String teamPassword) {
         return args -> {
-            if (address.isBlank() && password.isBlank()) return;
-            if (!Portal.validEmail(address) || !validPassword(password)) {
-                throw new IllegalStateException("Defina ADMIN_EMAIL y una ADMIN_PASSWORD válida de al menos 12 caracteres.");
+            if (!teamAddress.isBlank() && email(teamAddress).equals(email(address))) {
+                throw new IllegalStateException("TEAM_ADMIN_EMAIL debe ser distinto de ADMIN_EMAIL.");
             }
-            String addressKey = email(address);
-            db.sql("INSERT INTO account(email,name,password_hash,role) VALUES (?,?,?,'ADMIN') ON CONFLICT DO NOTHING")
-                    .params(addressKey, "Gestión municipal", passwords.encode(password)).update();
-            if (!"ADMIN".equals(db.sql("SELECT role FROM account WHERE email=?").param(addressKey).query(String.class).single())) {
-                throw new IllegalStateException("ADMIN_EMAIL ya corresponde a una cuenta ciudadana.");
-            }
+            ensureAdministrator(address, password, "Gestión municipal", "ADMIN");
+            ensureAdministrator(teamAddress, teamPassword, "Administración general", "TEAM_ADMIN");
         };
+    }
+
+    private void ensureAdministrator(String address, String password, String name, String variablePrefix) {
+        if (address.isBlank() && password.isBlank()) return;
+        if (!Portal.validEmail(address) || !validPassword(password)) {
+            throw new IllegalStateException("Defina " + variablePrefix + "_EMAIL y una " + variablePrefix
+                    + "_PASSWORD válida de al menos 12 caracteres.");
+        }
+        String addressKey = email(address);
+        String role = db.sql("SELECT role FROM account WHERE email=?").param(addressKey).query(String.class).optional().orElse("");
+        if ("ADMIN".equals(role)) return;
+        if (role.isEmpty()) {
+            db.sql("INSERT INTO account(email,name,password_hash,role) VALUES (?,?,?,'ADMIN') ON CONFLICT DO NOTHING")
+                    .params(addressKey, name, passwords.encode(password)).update();
+            role = db.sql("SELECT role FROM account WHERE email=?").param(addressKey).query(String.class).single();
+        }
+        if (!"ADMIN".equals(role)) {
+            throw new IllegalStateException(variablePrefix + "_EMAIL ya corresponde a una cuenta ciudadana.");
+        }
     }
 }
 

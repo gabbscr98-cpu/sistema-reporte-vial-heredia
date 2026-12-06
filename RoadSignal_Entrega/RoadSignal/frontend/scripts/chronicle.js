@@ -89,9 +89,9 @@ const RoadChronicle = (() => {
       </svg>`;
   }
 
-  function layout(icon, link) {
-    return `<header class="page-head chronicle-heading"><div><h1>Heredia en el tiempo</h1><p>Recorré el historial de reportes y mirá cómo cambia el mapa con cada fecha.</p></div><div class="spatial-actions">
-      <button type="button" class="button city-trigger" data-chronicle-city>${icon("compass")} Ver esta fecha en 3D</button>${link("visor","Mapa de reportes","map")}</div></header>
+  function layout(icon, link, artwork) {
+    return `<header class="page-head chronicle-heading scene-page"><div><h1>Heredia en el tiempo</h1><p>Recorré el historial de reportes y mirá cómo cambia el mapa con cada fecha.</p></div><div class="spatial-actions">
+      <button type="button" class="button city-trigger" data-chronicle-city>${icon("compass")} Ver esta fecha en 3D</button>${link("visor","Mapa de reportes","map")}</div>${artwork}</header>
       <section class="chronicle" aria-label="Historial visual de los reportes">
         <div class="chronicle-console">
           <div class="chronicle-geo-switch" role="group" aria-label="Tipo de mapa histórico">
@@ -107,6 +107,8 @@ const RoadChronicle = (() => {
           </div>
           <div class="map chronicle-geo-map" aria-label="Mapa de calles con reportes de la fecha seleccionada" hidden></div>
           <div class="chronicle-player">
+            <div class="chronicle-quick"><label>Ir a fecha<input type="date" data-chronicle-jump-date></label>
+              <label>Velocidad<select data-chronicle-speed><option value="2350">Lenta</option><option value="1550" selected>Normal</option><option value="850">Rápida</option></select></label></div>
             <label class="chronicle-range-label" for="chronicleRange">Fecha del historial <span data-chronicle-count></span></label>
             <input id="chronicleRange" type="range" min="0" value="0" step="1">
             <div class="chronicle-endpoints"><span data-chronicle-first></span><span data-chronicle-last></span></div>
@@ -130,7 +132,7 @@ const RoadChronicle = (() => {
           </div>
         </aside>
       </section>
-      <details class="section-help chronicle-help"><summary>${icon("note")} Cómo leer el historial</summary><p>El control avanza por fechas con reportes o actualizaciones. Los puntos muestran qué estado tenía cada reporte ese día. Un anillo destaca los que tuvieron algún cambio. Podés consultar el lugar y el historial completo desde la ficha.</p></details>`;
+      `;
   }
 
   function mount(root, records, escape, state, mountStreet) {
@@ -145,20 +147,28 @@ const RoadChronicle = (() => {
     const heading = root.querySelector("[data-chronicle-list-heading]");
     const summary = root.querySelector("[data-chronicle-log-summary]");
     const clear = root.querySelector('[data-chronicle="clear"]');
+    const calendar = root.querySelector("[data-chronicle-jump-date]");
+    const speed = root.querySelector("[data-chronicle-speed]");
     const controller = new AbortController();
     const { signal } = controller;
     const target = entries.find(entry => entry.item.id === state.report)?.points.at(-1)?.day ?? state.day;
-    let index = dates.indexOf(target);
-    if (index < 0) index = Math.max(0,dates.length-1);
+    const indexFor = day => dates.findLastIndex(date => date <= day);
+    let index = target ? Math.max(0,indexFor(target)) : Math.max(0,dates.length-1);
+    let calendarDay = target && target !== dates[index] ? target : "";
     let timer = 0;
     let selection = null;
     let groups = [];
     let lastState;
+    let statusById;
     let streetMap;
     const validDate = date => new Date(date + "T12:00:00Z");
     range.max = Math.max(0,dates.length-1);
     range.disabled = dates.length < 2;
     play.disabled = dates.length < 2;
+    calendar.disabled = dates.length === 0;
+    calendar.min = dates[0] ?? "";
+    calendar.max = dates.at(-1) ?? "";
+    speed.value = state.speed || "1550";
     root.querySelector("[data-chronicle-first]").textContent = dates.length ? shortDate.format(validDate(dates[0])) : "";
     root.querySelector("[data-chronicle-last]").textContent = dates.length ? shortDate.format(validDate(dates.at(-1))) : "";
     function stop() {
@@ -181,20 +191,22 @@ const RoadChronicle = (() => {
       summary.textContent = selection === null ? (changes.length === 1 ? "1 cambio registrado." : changes.length + " cambios registrados.") : "";
       clear.hidden = selection === null;
       events.innerHTML = items.length ? items.map(item => {
-        const status = lastState.states.find(state => state.item.id === item.id).status;
+        const status = statusById.get(item.id);
         const update = changes.find(change => change.item.id === item.id);
         return `<article class="chronicle-event ${status}"><span>${escape(item.place)}</span><strong>${escape(item.title)}</strong><small>${update ? update.label : labels[status]}</small><div class="chronicle-file-links"><button type="button" class="button flat" data-id="${escape(item.id)}">Ver ficha</button><button type="button" class="button flat" data-chronicle-locate="${escape(item.id)}">Ubicar en el mapa</button></div></article>`;
       }).join("") : '<p class="chronicle-empty">Los reportes aparecerán acá cuando tengan cambios en la fecha seleccionada.</p>';
     }
     function render() {
-      const day = dates[index];
+      const day = calendarDay || dates[index];
       range.value = index;
+      calendar.value = day ?? "";
       const formatted = day ? longDate.format(validDate(day)) : "Sin historial";
       range.setAttribute("aria-valuetext", formatted);
       root.querySelector("[data-chronicle-date]").textContent = formatted;
-      root.querySelector("[data-chronicle-count]").textContent = day ? (index+1) + " de " + dates.length : "";
-      for (const key of ["back","next","last"]) root.querySelector('[data-chronicle="' + key + '"]').disabled = key === "back" ? index === 0 : index >= dates.length-1;
+      root.querySelector("[data-chronicle-count]").textContent = calendarDay ? "Sin cambios ese día" : day ? (index+1) + " de " + dates.length : "";
+      for (const key of ["back","next","last"]) root.querySelector('[data-chronicle="' + key + '"]').disabled = key === "back" ? index === 0 && !calendarDay : index >= dates.length-1;
       lastState = snapshot(entries,day);
+      statusById = new Map(lastState.states.map(({ item,status }) => [item.id,status]));
       state.preview = day ? { label:formatted, records:lastState.states.map(({ item, status }) => ({ ...item,status })) } : null;
       if (streetMap) streetMap.update(state.preview?.records ?? []);
       root.querySelector("[data-chronicle-city]").disabled = !state.preview?.records.some(item => locations.has(item.id));
@@ -211,15 +223,16 @@ const RoadChronicle = (() => {
       state.report = "";
       pins.innerHTML = groups.map((group,i) => {
         const count = group.items.length;
-        const status = count === 1 ? lastState.states.find(state => state.item.id === group.items[0].id).status : "group";
+        const status = count === 1 ? statusById.get(group.items[0].id) : "group";
         const label = count === 1 ? group.items[0].title : count + " reportes en esta zona";
         const hot = group.items.some(item => changed.has(item.id));
         return `<button type="button" class="chronicle-pin ${status}${hot ? " chronicle-pin-changed" : ""}" data-chronicle-pin="${i}" aria-label="${escape(label)}" aria-pressed="${i === selection}" title="${escape(label)}" style="--pin-x:${(group.x/mapWidth*100).toFixed(3)}%;--pin-y:${(group.y/mapHeight*100).toFixed(3)}%"><span aria-hidden="true">${count > 1 ? count : symbols[status]}</span></button>`;
       }).join("");
-      state.day = index < dates.length-1 ? day : null;
+      state.day = calendarDay || (index < dates.length-1 ? day : null);
       list();
     }
     function step(value) {
+      calendarDay = "";
       index = Math.max(0,Math.min(value,dates.length-1));
       selection = null;
       render();
@@ -227,12 +240,20 @@ const RoadChronicle = (() => {
     function tick() {
       step(index+1);
       if (index === dates.length-1) stop();
-      else timer = window.setTimeout(tick,1550);
+      else timer = window.setTimeout(tick,Number(speed.value));
     }
     range.addEventListener("input", () => {
       stop();
       step(Number(range.value));
     }, { signal });
+    calendar.addEventListener("change", () => {
+      if (!calendar.value || !calendar.validity.valid) { calendar.value = calendarDay || dates[index] || ""; return; }
+      stop();
+      index = Math.max(0,indexFor(calendar.value));
+      calendarDay = dates[index] === calendar.value ? "" : calendar.value;
+      render();
+    }, { signal });
+    speed.addEventListener("change", () => { state.speed = speed.value; }, { signal });
     root.addEventListener("click", event => {
       const pin = event.target.closest("[data-chronicle-pin]");
       const control = event.target.closest("[data-chronicle]");
@@ -262,7 +283,7 @@ const RoadChronicle = (() => {
             play.textContent = "Pausar";
             play.setAttribute("aria-pressed","true");
             stage.classList.add("chronicle-playing");
-            timer = window.setTimeout(tick,1550);
+            timer = window.setTimeout(tick,Number(speed.value));
           }
         } else if (action === "clear") {
           selection = null;
@@ -271,7 +292,7 @@ const RoadChronicle = (() => {
           heading.focus();
         } else {
           stop();
-          step(action === "last" ? dates.length-1 : index + (action === "next" ? 1 : -1));
+          step(action === "last" ? dates.length-1 : index + (action === "next" ? 1 : calendarDay ? 0 : -1));
         }
       } else if (event.target.closest("[data-id],[data-chronicle-locate],[data-chronicle-city]")) stop();
     }, { signal });

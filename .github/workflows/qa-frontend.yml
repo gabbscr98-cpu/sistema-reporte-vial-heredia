@@ -2,7 +2,7 @@ name: RoadSignal QA Frontend
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'integracion/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -33,6 +33,9 @@ jobs:
 
       - name: Instalar navegadores
         run: npx playwright install --with-deps chromium firefox
+
+      - name: Compilar la versión de entrega
+        run: node ../build.mjs
 
       - name: Ejecutar pruebas QA
         run: npm test

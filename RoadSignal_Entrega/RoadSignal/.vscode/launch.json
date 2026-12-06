@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Abrir RoadSignal",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "command": "bash Iniciar-RoadSignal.sh",
+      "windows": {
+        "command": "cmd.exe /d /c Iniciar-RoadSignal.cmd"
+      }
+    }
+  ]
+}

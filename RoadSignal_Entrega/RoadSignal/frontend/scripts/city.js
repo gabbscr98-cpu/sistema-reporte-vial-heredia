@@ -83,9 +83,24 @@ const RoadCity = (() => {
     }
   }
 
+  const arterialPaths = streets.filter(street => street.main).flatMap(street => street.runs);
+  const bridges = [-2.58, 0, 1.72].map(z => ({ x:river(z), z }));
+  const plazas = [{ x:.26, z:.26 }, { x:2.83, z:-1.43 }, { x:-1.5, z:2.82 }];
+  const crossings = [-2.58,-.86,.86,2.58].flatMap(z => [-.86,0,1.72].map(x => ({x,z})));
+  const riverWalk = stream.map(([x,,z]) => vertex(x+.22,z,.031));
+  const cityObjects = [...buildings,...trees];
+  const ridge = Array.from({length:4}, (_, index) => {
+    const radius = .48 + index * .32;
+    return Array.from({length:49}, (_, step) => {
+      const angle = step * Math.PI / 24;
+      return vertex(3.05 + Math.cos(angle) * radius, -3.2 + Math.sin(angle) * radius, .018);
+    });
+  });
+
   function mount(stage, reports, onView, area = reports) {
     const canvas = stage.querySelector("canvas");
     const pins = stage.querySelector(".city-pins");
+    const lights = stage.querySelector(".city-road-lights");
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -94,6 +109,13 @@ const RoadCity = (() => {
     const goal = { ...defaults };
     const points = locations(reports, area);
     const compass = stage.querySelector(".city-compass-needle");
+    const lanes = lights ? arterialPaths.map((_, index) => {
+      const light = document.createElement("i");
+      light.style.setProperty("--trip", (9 + index * 2) + "s");
+      light.style.setProperty("--delay", (-2 - index * 2) + "s");
+      return light;
+    }) : [];
+    lights?.replaceChildren(...lanes);
     const buttons = points.map(({ item }) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -104,13 +126,13 @@ const RoadCity = (() => {
       button.setAttribute("aria-pressed", "false");
       button.title = item.title;
       const badge = document.createElement("span");
-      badge.textContent = { pending: "!", progress: "•", done: "✓" }[item.status];
+      badge.innerHTML = '<svg aria-hidden="true"><use href="#i-' + RoadAtlas.glyph(item.status) + '"/></svg>';
       badge.setAttribute("aria-hidden", "true");
       button.append(badge);
       return button;
     });
     pins.replaceChildren(...buttons);
-    let frame = 0, width = 0, height = 0, filter = "", selected = "", mode = "night";
+    let frame = 0, width = 0, height = 0, filter = "", selected = "", mode = "night", showPins = true;
     let pixelUnit = 1;
     const fingers = new Map();
     const controller = new AbortController();
@@ -159,9 +181,21 @@ const RoadCity = (() => {
         edges.sort((a,b) => a.depth - b.depth).slice(-2).forEach(side => path(side.vertices, side.fill, "#17294288", .55));
         path(corners.map(([a,b]) => [a,top,b]), fills[2], "#bad5e36b", .55);
       }
+      function pitchedRoof(x,z,w,d,top,ink) {
+        const left = [x+w*.5,top+.11,z-.02];
+        const right = [x+w*.5,top+.11,z+d+.02];
+        path([[x-.025,top,z-.02],[x-.025,top,z+d+.02],right,left],ink,"#162939b0",.65);
+        path([[x+w+.025,top,z-.02],[x+w+.025,top,z+d+.02],right,left],swatch.facades[3],"#233747c4",.65);
+        path([left,right],null,"#dfd8c875",.68);
+      }
 
       ctx.clearRect(0, 0, width, height);
       const floor = y => corners.map(([x,z]) => [x,y,z]);
+      const shadow = ctx.createRadialGradient(width*.5,height*.76,9,width*.5,height*.76,Math.min(width,height)*.48);
+      shadow.addColorStop(0,"#060f23ba");
+      shadow.addColorStop(1,"#060f2300");
+      ctx.fillStyle = shadow;
+      ctx.fillRect(0,height*.5,width,height*.5);
       for (const layer of [-.71,-.54,-.37]) path(floor(layer), layer === -.37 ? swatch.slab : "#131e39", swatch.edge, 1);
       for (let i = 0; i < outline.length; i++) {
         const a = outline[i], b = outline[(i + 1) % outline.length];
@@ -177,9 +211,20 @@ const RoadCity = (() => {
 
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+      for (const contour of ridge) path(contour,null,mode === "terrain" ? "#d0fae5ac" : "#c5f4cf50",Math.max(.65,unit*.013));
+      for (const {x,z} of plazas) {
+        const lot = (w,d) => [vertex(x-w,z-d,.028),vertex(x+w,z-d,.028),vertex(x+w,z+d,.028),vertex(x-w,z+d,.028)];
+        path(lot(.23,.23),mode === "night" ? "#47746c" : "#9ebca0",swatch.edge,1);
+        path(lot(.079,.079),swatch.water,swatch.waterEdge,.75);
+        if (unit > 26) {
+          path([vertex(x-.2,z,.036),vertex(x+.2,z,.036)],null,swatch.paint,.7);
+          path([vertex(x,z-.2,.036),vertex(x,z+.2,.036)],null,swatch.paint,.7);
+        }
+      }
       path(stream, null, swatch.waterEdge, Math.max(2, unit * .23));
       path(stream, null, swatch.water, Math.max(1.6, unit * .17));
       path(stream, null, "#bcedf77a", .8);
+      path(riverWalk,null,mode === "terrain" ? "#bdf0baa3" : "#9accac72",Math.max(.7,unit*.022));
       for (const { main, runs } of streets) {
         if (mode === "terrain" && !main) continue;
         for (const street of runs) {
@@ -192,14 +237,37 @@ const RoadCity = (() => {
           }
         }
       }
+      for (const {x,z} of bridges) {
+        const rail = offset => [vertex(x-.27,z+offset,.172),vertex(x+.27,z+offset,.172)];
+        path(rail(-.09),null,swatch.paint,Math.max(.8,unit*.014));
+        path(rail(.09),null,swatch.paint,Math.max(.8,unit*.014));
+      }
       if (mode !== "terrain") {
-        const objects = [...buildings, ...trees].sort(backToFront);
+        const detailed = unit > 32;
+        if (detailed) for (const {x,z} of crossings) {
+          for (let stripe=-2;stripe<=2;stripe++) {
+            const start = x+stripe*.038;
+            path([vertex(start,z+.12,.079),vertex(start,z+.213,.079)],null,swatch.paint,Math.max(.7,unit*.016));
+          }
+          const px = x+.18, pz = z-.17;
+          const base = ground(px,pz);
+          path([[px,base,pz],[px,base+.31,pz],[px-.087,base+.31,pz]],null,swatch.paint,Math.max(.85,unit*.015));
+          const [lx,ly] = project(px-.087,base+.31,pz);
+          ctx.fillStyle = mode === "night" ? "#ffeab3" : "#fbf3dd";
+          ctx.fillRect(lx-1,ly-1,2,2);
+        }
+        const objects = cityObjects.slice().sort(backToFront);
         for (const object of objects) {
           const { x, z, size, type, crown } = object;
           const base = ground(x, z) + .025;
           if (size) {
             const p = project(x,base + size*.72,z);
-            ctx.fillStyle = swatch.tree;
+            path([[x,base,z],[x,base+size*.63,z]],null,"#193634",Math.max(.6,unit*.026));
+            const shade = ctx.createRadialGradient(p[0]-unit*size*.15,p[1]-unit*size*.16,0,...p,Math.max(1,unit*size*.47));
+            shade.addColorStop(0,mode === "night" ? "#89b8a0" : "#a9d6a5");
+            shade.addColorStop(.62,swatch.tree);
+            shade.addColorStop(1,"#183e43");
+            ctx.fillStyle = shade;
             ctx.beginPath();
             ctx.arc(...p,Math.max(1,unit*size*.47),0,Math.PI*2);
             ctx.fill();
@@ -207,7 +275,15 @@ const RoadCity = (() => {
           }
           const { width: w, depth: d, height: h } = object;
           const top = base + h;
+          path([vertex(x,z,.034),vertex(x+w+h*.44,z+h*.26,.034),
+            vertex(x+w+h*.44,z+d+h*.26,.034),vertex(x,z+d,.034)],mode === "night" ? "#09172e55" : "#16263e3e");
           cuboid(x,z,w,d,base,top,[swatch.facades[type],swatch.road,swatch.facades[(type+1)%4]]);
+          if (detailed && h < .37 && !crown) pitchedRoof(x,z,w,d,top,mode === "night" ? "#926c70" : "#af7568");
+          if (h > .27 && unit > 24) {
+            const rim = [[x+.025,top+.015,z+.025],[x+w-.025,top+.015,z+.025],
+              [x+w-.025,top+.015,z+d-.025],[x+.025,top+.015,z+d-.025],[x+.025,top+.015,z+.025]];
+            path(rim,null,mode === "night" ? "#d5e6f66a" : "#fffcdf94",.65);
+          }
           if (crown) cuboid(x+w*.25,z+d*.22,w*.5,d*.55,top,top+.14,[swatch.main,swatch.road,swatch.facades[type]]);
           if (h > .46 && unit > 22) {
             const wall = cosine > 0 ? z+d+.004 : z-.004;
@@ -219,18 +295,28 @@ const RoadCity = (() => {
           }
         }
       }
+      lanes.forEach((light, index) => {
+        const road = arterialPaths[index].map(vertex => project(...vertex).map(Math.round).join(" "));
+        light.style.offsetPath = 'path("M' + road.join(" L") + '")';
+      });
       const north = Math.atan2(sine, cosine * slope);
       compass.style.rotate = north + "rad";
       points.forEach(({ item, x, z }, i) => {
         const pin = buttons[i];
         const top = ground(x,z) + (selected === item.id ? .82 : .57);
         const [left, y] = project(x,top,z);
-        const visible = (!filter || item.status === filter) && left > 12 && left < width-12 && y > 13 && y < height-13;
+        const visible = showPins && (!filter || item.status === filter) && left > 12 && left < width-12 && y > 13 && y < height-13;
         pin.hidden = !visible;
         if (!visible) return;
         pin.style.transform = "translate3d(" + left + "px," + y + "px,0) translate(-50%,-50%)";
         pin.style.zIndex = selected === item.id ? "100" : String(20 + Math.round(depth(x,z) * 2));
-        path([vertex(x,z,.075),[x,top,z]],null,color[item.status],selected === item.id ? 2.1 : .95);
+        const [baseX,baseY] = project(...vertex(x,z,.091));
+        ctx.beginPath();
+        ctx.ellipse(baseX,baseY,Math.max(4,unit*.12),Math.max(2,unit*.061),0,0,Math.PI*2);
+        ctx.strokeStyle = color[item.status];
+        ctx.lineWidth = selected === item.id ? 1.7 : .7;
+        ctx.stroke();
+        path([vertex(x,z,.09),[x,top,z]],null,color[item.status],selected === item.id ? 2.1 : .95);
       });
     }
 
@@ -253,10 +339,14 @@ const RoadCity = (() => {
     function resize() {
       width = canvas.clientWidth;
       height = canvas.clientHeight;
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      ctx.setTransform(ratio,0,0,ratio,0,0);
+      if (!width || !height) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2800000/(width*height)));
+      const pixelsWide = Math.round(width*ratio), pixelsHigh = Math.round(height*ratio);
+      if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
+        canvas.width = pixelsWide;
+        canvas.height = pixelsHigh;
+        ctx.setTransform(ratio,0,0,ratio,0,0);
+      }
       update();
     }
     const observer = new ResizeObserver(resize);
@@ -314,9 +404,10 @@ const RoadCity = (() => {
     resize();
 
     return {
-      dispose() { observer.disconnect(); controller.abort(); cancelAnimationFrame(frame); pins.replaceChildren(); },
+      dispose() { observer.disconnect(); controller.abort(); cancelAnimationFrame(frame); pins.replaceChildren(); lights?.replaceChildren(); },
       setFilter(status) { filter = status; selected = ""; update(); },
       setMode(next) { if (Object.hasOwn(palettes,next)) { mode = next; stage.dataset.mode = next; update(); } },
+      setPins(visible) { showPins = visible; update(); },
       select(id, focus) {
         selected = id;
         const point = points.find(p => p.item.id === id);

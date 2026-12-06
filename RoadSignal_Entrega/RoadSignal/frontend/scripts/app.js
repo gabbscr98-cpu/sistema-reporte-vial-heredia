@@ -2,6 +2,11 @@
 
 const main = document.querySelector("#main");
 const sidebar = document.querySelector("#sidebar");
+document.querySelector(".skip").addEventListener("click", event => {
+  event.preventDefault();
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: "start" });
+});
 const detail = document.querySelector("#detail");
 const cityPreview = document.querySelector("#cityPreview");
 const immersiveMap = document.querySelector("#immersiveMap");
@@ -94,9 +99,11 @@ let activePage = "";
 let activeProfile = "citizen";
 let followChanged = false;
 let initialData = false;
+const requestedReport = new URL(location.href).searchParams.get("reporte");
+let pendingReportLink = RoadData.spring && /^RS-[A-F0-9]{10}$/.test(requestedReport ?? "") ? requestedReport : "";
 let refreshInFlight;
 let refreshQueued = false;
-const explorerFilters = { term: "", status: "", severity: "", locate: "" };
+const explorerFilters = { term: "", status: "", severity: "", locate: "", inView: false, camera: null };
 let overviewMapStatus = "";
 let municipalMode = "board";
 let activityPeriod = 14;
@@ -119,10 +126,17 @@ const savedWatchlist = RoadData.readPreference("watchlist", []);
 const watchlist = new Set(Array.isArray(savedWatchlist) ? savedWatchlist : []);
 const normalize = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const defaultProfiles = { citizen: "Ciudadanía", staff: "Gestión municipal", analyst: "Análisis vial" };
-const roleLabels = { citizen: "Cliente / ciudadanía", staff: "Administración", analyst: "Análisis" };
-const savedRole = RoadData.readPreference("activeRole", "citizen");
+const roleLabels = { citizen: "Ciudadanía", staff: "Administración municipal", analyst: "Análisis" };
+const workViews = {
+  staff:{ name:"Operaciones", icon:"grid", route:"municipal", description:"Revisá la bandeja y actualizá el estado de los reportes." },
+  analyst:{ name:"Análisis vial", icon:"progress", route:"analista", description:"Consultá tendencias, compará ubicaciones y exportá datos." },
+  citizen:{ name:"Atención ciudadana", icon:"user", route:"inicio", description:"Consultá el portal, creá reportes y revisá su seguimiento." }
+};
+const defaultRole = RoadData.spring || "citizen";
+const savedRole = RoadData.readPreference("activeRole", defaultRole);
 if (Object.hasOwn(roleLabels, savedRole)) activeProfile = savedRole;
-if (RoadData.spring) activeProfile = RoadData.spring;
+else activeProfile = defaultRole;
+if (RoadData.spring === "citizen") activeProfile = "citizen";
 const profileNames = { ...defaultProfiles, ...RoadData.readPreference("profiles", {}) };
 const profileName = key => typeof profileNames[key] === "string" && profileNames[key].trim() ? profileNames[key].trim().slice(0, 36) : defaultProfiles[key];
 const dateFormat = new Intl.DateTimeFormat("es-CR", { dateStyle: "medium", timeZone: "America/Costa_Rica" });
@@ -274,6 +288,8 @@ function signalRadar() {
 
 function openCityPreview(historical = null, focusId = "") {
   if (cityPreview.open || typeof cityPreview.showModal !== "function") return;
+  cityScene?.dispose();
+  cityScene = undefined;
   const source = historical?.records ?? reports;
   const available = sorted(source).filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lng));
   const preferred = available.find(item => item.id === focusId);
@@ -286,7 +302,8 @@ function openCityPreview(historical = null, focusId = "") {
   const legend = cityPreview.querySelector(".city-legend");
   const stage = cityPreview.querySelector(".city-stage");
   stage.dataset.mode = "night";
-  cityPreview.querySelector(".city-mode-select").value = "night";
+  setCityMode("night");
+  cityPreview.querySelector("[data-city-pins]").setAttribute("aria-pressed","true");
   const overheadButton = cityPreview.querySelector('[data-city-camera="overhead"]');
   overheadButton.setAttribute("aria-pressed", "false");
   cityPreview.querySelector(".city-selection").textContent = sample.length < source.length
@@ -362,11 +379,26 @@ cityPreview.addEventListener("click", event => {
     playCue("tap");
   }
 });
-cityPreview.querySelector(".city-mode-select").addEventListener("change", event => {
-  cityScene?.setMode(event.target.value);
+function setCityMode(mode) {
+  cityScene?.setMode(mode);
+  for (const option of cityPreview.querySelectorAll("[data-city-mode]")) {
+    option.setAttribute("aria-pressed", String(option.dataset.cityMode === mode));
+  }
+}
+cityPreview.querySelector(".city-mode").addEventListener("click", event => {
+  const mode = event.target.closest("[data-city-mode]")?.dataset.cityMode;
+  if (!mode) return;
+  setCityMode(mode);
   playCue("tap");
 });
+cityPreview.querySelector("[data-city-pins]").addEventListener("click", event => {
+  const control = event.currentTarget;
+  const visible = control.getAttribute("aria-pressed") !== "true";
+  control.setAttribute("aria-pressed",String(visible));
+  cityScene?.setPins(visible);
+});
 cityPreview.addEventListener("close", () => {
+  if (cityPreview.open) return;
   cityScene?.dispose();
   cityScene = undefined;
 });
@@ -383,30 +415,45 @@ function chronicleTeaser() {
     <p class="chronicle-preview-meta"><span>Últimos 21 días</span><strong>${total} ${total === 1 ? "reporte nuevo" : "reportes nuevos"}</strong></p></div></section>`;
 }
 
+const roadSceneImages = {};
+
+function renderedRoadScene(variant) {
+  return '<div class="road-render road-render--' + variant + '" aria-hidden="true">' +
+    '<span class="road-ground"></span>' +
+    '<div class="road-object"><img src="' + (roadSceneImages[variant] ?? "/road-" + variant + ".jpg") + '" alt="" decoding="async" width="760" height="760">' +
+    '<span class="road-lamp road-lamp--truck"></span><span class="road-lamp road-lamp--background"></span>' +
+    '<span class="road-scan"></span></div></div>';
+}
+
+function mountPageRoadScene() {
+  sceneCleanup?.();
+  sceneCleanup = RoadDiorama.mountArtwork(main.querySelector(".scene-page .road-render"));
+}
+
 function dashboard() {
-  main.innerHTML = `<div class="landing-grid"><section class="hero hero-cover"><div class="hero-photo" aria-hidden="true"></div><div class="hero-copy"><p class="eyebrow">${icon("pin")} Cantón central de Heredia</p>
-    <h1>El estado de<br><em>nuestras calles.</em></h1><p>Reportá un hueco, encontralo en el mapa y consultá si ya está en reparación.</p>
+  main.innerHTML = `<section class="hero hero-cover" aria-labelledby="coverTitle"><div class="hero-photo" aria-hidden="true"></div><div class="hero-track" aria-hidden="true"><i></i><i></i><i></i></div><div class="hero-copy"><p class="eyebrow">${icon("pin")} Cantón central de Heredia</p>
+    <h1 id="coverTitle">El estado de<br><em>nuestras calles.</em></h1><p>Reportá un hueco, encontralo en el mapa y consultá si ya está en reparación.</p>
     <div class="hero-actions">${link("reportar", "Crear reporte", "plus")}${link("visor", "Explorar mapa", "map", "hero-secondary")}<button class="button hero-secondary city-trigger" data-show-city type="button">${icon("compass")} Ciudad en 3D</button></div>
   </div><div class="hero-art" aria-hidden="true"><div class="hero-scene"><div class="hero-ground">
     <span class="hero-grid"></span><span class="road one"></span><span class="road two"></span><span class="road three"></span>
     <span class="city-block block-a"></span><span class="city-block block-b"></span><span class="city-block block-c"></span>
   </div><span class="hero-orbit"></span><span class="hero-pin main-pin">${icon("pin")}</span>
     <span class="hero-pin mini-pin">${icon("check")}</span><span class="hero-pin tiny-pin">${icon("clock")}</span></div>
-  </div><canvas class="signal-scene" aria-hidden="true"></canvas><div class="hero-coordinates" aria-hidden="true"><i></i><span>10.00° N<br>84.12° O</span></div></section>${dispatchPanel()}</div>
+  </div><canvas class="signal-scene diorama-canvas" aria-hidden="true"></canvas>${renderedRoadScene("operations")}<div class="hero-coordinates" aria-hidden="true"><i></i><span>10.00° N<br>84.12° O</span></div></section>
   <section class="start-paths" aria-label="Accesos para empezar">
     <a href="#reportar">${icon("plus")}<span><strong>Vi un hueco</strong><small>Enviá una foto y marcá el lugar.</small></span></a>
     <a href="#visor">${icon("map")}<span><strong>Quiero ver mi zona</strong><small>Buscá por barrio, calle o referencia.</small></span></a>
     <a href="#reportes">${icon("clock")}<span><strong>Ya envié un reporte</strong><small>Consultá su estado y los cambios.</small></span></a>
   </section>
-  ${chronicleTeaser()}
   ${stats(reports)}
-  <div class="dashboard control-grid">
-    <div class="dashboard-side">${mapPanel("Mapa de incidencias", "Filtrá por estado o seleccioná un marcador para abrir su ficha.", true)}</div>
-    <div class="dashboard-side"><section class="panel"><header class="panel-head"><div><h2>Reportes recientes</h2><p>Últimos registros de este espacio.</p></div></header>
+  ${chronicleTeaser()}
+  <div class="dashboard control-grid home-overview">
+    <div class="dashboard-side">${mapPanel("Mapa de incidencias", "Reportes por ubicación y estado.", true)}</div>
+    <div class="dashboard-side">${dispatchPanel()}<section class="panel"><header class="panel-head"><div><h2>Reportes recientes</h2><p>Últimos registros de este espacio.</p></div></header>
     ${list(sorted(reports.filter(item => item.mine)).slice(0, 3), "Todavía no tenés reportes.")}
     <div class="map-legend">${link("reportes", "Ver mis reportes", "list", "flat")}</div></section>${signalRadar()}</div>
   </div>${toolsPanel()}<div class="dashboard control-grid">${recentMovements()}${coveragePanel()}</div>`;
-  sceneCleanup = RoadScene.mount(main.querySelector(".signal-scene"), { reports:sorted(reports) });
+  sceneCleanup = RoadDiorama.mountArtwork(main.querySelector(".road-render--operations"), main.querySelector(".signal-scene"), "operations");
   const cover = main.querySelector(".hero-cover");
   if (window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
     let frame = 0, x = 0, y = 0;
@@ -456,20 +503,33 @@ function locateInExplorer(id) {
 }
 
 function mapExplorer() {
-  main.innerHTML = `<header class="page-head"><div><h1>Mapa de reportes</h1><p>Buscá un lugar en la lista. Tocá <strong>Ubicar</strong> para verlo en el mapa o <strong>Ver ficha</strong> para conocer los detalles.</p></div>
+  main.innerHTML = `<header class="page-head scene-page"><div><h1>Mapa de reportes</h1><p>Incidencias viales, puntos de referencia y reportes por zona.</p></div>
   <div class="spatial-actions"><button class="button city-trigger" type="button" data-show-city>${icon("compass")} Ciudad en 3D</button>${link("historia","Ver por fecha","clock")}<button class="button" type="button" data-compare>${icon("map")} Comparar reportes</button><button class="button" type="button" id="exportMap" title="Descargar los reportes visibles para usarlos en otra herramienta de mapas">${icon("download")} Descargar mapa</button>
-  ${activeProfile === "citizen" ? link("reportar","Nuevo reporte","plus","primary") : ""}</div></header>
-  <div class="explorer-grid">${mapPanel("Mapa vial", "Arrastrá para moverte. Seleccioná un marcador para ver su ficha.")}
-    <section class="panel explorer-sidebar"><header class="panel-head"><div><h2>Buscar reportes</h2><p>Usá un lugar, un código o una palabra del título.</p></div>${icon("list")}</header>
+  ${activeProfile === "citizen" ? link("reportar","Nuevo reporte","plus","primary") : ""}</div>${renderedRoadScene("junction")}</header>
+  <div class="explorer-grid">${mapPanel("Mapa vial", "Ubicación y estado de los reportes visibles.")}
+    <section class="panel explorer-sidebar"><header class="panel-head"><div><h2>Buscar reportes</h2><p>Resultados del mapa y filtros de búsqueda.</p></div>${icon("list")}</header>
     <div class="explorer-filters"><label>Buscar<input id="explorerSearch" class="field" type="search" placeholder="Lugar, código o título"></label>
     <label>Estado<select id="explorerStatus"><option value="">Todos los estados</option><option value="open">Casos abiertos</option>${Object.entries(statuses).map(([key,s]) => `<option value="${key}">${s.name}</option>`).join("")}</select></label>
     <label>Impacto<select id="explorerSeverity"><option value="">Todos los niveles</option>${Object.entries(severities).map(([key,label]) => `<option value="${key}">${label}</option>`).join("")}</select></label>
     <label>Lugar de referencia<select id="explorerPlace"><option value="">Centrar el mapa en…</option>${places.map(([name],i) => `<option value="${i}">${e(name)}</option>`).join("")}</select></label>
     <button type="button" class="button flat" id="explorerGeolocate">${icon("compass")} Ubicarme</button>
     <button type="button" class="button flat" id="clearExplorer">Limpiar filtros</button></div>
+    <div class="explorer-viewport-tools"><label><input id="explorerInView" type="checkbox"> Solo esta zona</label><button id="explorerFit" class="button flat" type="button">${icon("expand")} Encuadrar resultados</button></div>
     <p id="explorerCount" class="result-count" aria-live="polite"></p><div id="explorerResults" class="explorer-results"></div></section></div>`;
+  mountPageRoadScene();
   const mapElement = main.querySelector("#reportMap");
-  const map = mountMap(mapElement, { records:reports, open:openDetail, zoom:15, explorer:true,
+  const limitToView = main.querySelector("#explorerInView");
+  const fitResults = main.querySelector("#explorerFit");
+  const indexed = sorted(reports).map(item => ({ item, text:normalize([item.id,item.title,item.place,item.description].join(" ")) }));
+  let matched = [];
+  let viewportIds = new Set();
+  let lastListKey;
+  const map = mountMap(mapElement, { records:[], open:openDetail, zoom:15, explorer:true, camera:explorerFilters.camera,
+    onViewport(displayed, camera) {
+      explorerFilters.camera = camera;
+      viewportIds = new Set(displayed.map(({item}) => item.id));
+      if (limitToView.checked) updateList();
+    },
     city:id => openCityPreview(null,id),
     onInspect(id) {
       explorerFilters.locate = id;
@@ -486,6 +546,9 @@ function mapExplorer() {
   search.value = explorerFilters.term;
   status.value = explorerFilters.status;
   severity.value = explorerFilters.severity;
+  limitToView.checked = explorerFilters.inView;
+  limitToView.addEventListener("change", () => { explorerFilters.inView = limitToView.checked; updateList(); });
+  fitResults.addEventListener("click", () => map.fit());
   let visible = [];
   exportButton.addEventListener("click", () => {
     downloadFile("RoadSignal_Incidencias.geojson", "application/geo+json", JSON.stringify(toGeoJSON(visible), null, 2));
@@ -494,17 +557,24 @@ function mapExplorer() {
   function update() {
     const term = normalize(search.value.trim());
     Object.assign(explorerFilters, { term: search.value, status: status.value, severity: severity.value });
-    visible = sorted(reports.filter(item => matchesStatus(item,status.value) &&
-      (!severity.value || severityOf(item) === severity.value) &&
-      normalize([item.id,item.title,item.place,item.description].join(" ")).includes(term)));
-    map.update(visible);
-    exportButton.disabled = visible.length === 0;
+    matched = indexed.filter(({item,text}) => matchesStatus(item,status.value) &&
+      (!severity.value || severityOf(item) === severity.value) && text.includes(term)).map(({item}) => item);
+    fitResults.disabled = matched.length === 0;
     clearButton.disabled = !term && !status.value && !severity.value;
-    main.querySelector("#explorerCount").textContent = visible.length + (visible.length === 1 ? " incidencia" : " incidencias");
+    map.update(matched);
+    updateList();
+  }
+  function updateList() {
+    visible = limitToView.checked ? matched.filter(item => viewportIds.has(item.id)) : matched;
+    const key = (limitToView.checked ? "view:" : "all:") + visible.map(item => item.id).join(",");
+    if (key === lastListKey) return;
+    lastListKey = key;
+    exportButton.disabled = visible.length === 0;
+    main.querySelector("#explorerCount").textContent = visible.length + (visible.length === 1 ? " incidencia" : " incidencias") + (limitToView.checked ? " en esta zona" : "");
     results.innerHTML = visible.length ? visible.map(item => `<article class="explorer-case${item.id === explorerFilters.locate ? " is-located" : ""}" data-report-case="${e(item.id)}">
       <div><small>${e(item.id)}</small><strong>${e(item.title)}</strong><small>${e(item.place)}</small></div>
       <div class="explorer-actions">${pill(item.status)}<button class="button flat" type="button" data-locate="${e(item.id)}">${icon("pin")} Ubicar</button><button class="button flat" type="button" data-id="${e(item.id)}">Ver ficha</button></div></article>`).join("")
-    : '<p class="empty">No hay incidencias que coincidan con estos filtros.</p>';
+    : '<p class="empty">' + (matched.length && limitToView.checked ? "Mové el mapa o encuadrá los resultados para ver otras zonas." : "No hay incidencias que coincidan con estos filtros.") + '</p>';
   }
   search.addEventListener("input", update);
   status.addEventListener("change", update);
@@ -557,7 +627,7 @@ function mapExplorer() {
     }
   });
   update();
-  const located = visible.find(item => item.id === explorerFilters.locate);
+  const located = matched.find(item => item.id === explorerFilters.locate);
   if (located) map.center(located.lat, located.lng, located.id);
 }
 
@@ -592,8 +662,8 @@ function analytics() {
     return Number.isFinite(hours) && hours >= 0 ? [hours] : [];
   });
   const meanHours = resolutionHours.length ? Math.round(resolutionHours.reduce((sum, hours) => sum + hours, 0) / resolutionHours.length) : null;
-  main.innerHTML = `<header class="page-head"><div><h1>${activePage === "analista" ? "Mesa de análisis" : "Actividad vial"}</h1><p>Indicadores y tendencias del espacio de demostración.</p></div>
-    <div class="spatial-actions">${link("historia","Heredia en el tiempo","clock")}<button type="button" class="button" data-compare>${icon("compass")} Comparar</button><button type="button" class="button" id="analyticsCsv">${icon("download")} Exportar CSV</button></div></header>
+  main.innerHTML = `<header class="page-head scene-page"><div><h1>${activePage === "analista" ? "Mesa de análisis" : "Actividad vial"}</h1><p>Indicadores y tendencias del espacio de demostración.</p></div>
+    <div class="spatial-actions">${link("historia","Heredia en el tiempo","clock")}<button type="button" class="button" data-compare>${icon("compass")} Comparar</button><button type="button" class="button" id="analyticsCsv">${icon("download")} Exportar CSV</button></div>${renderedRoadScene(activePage === "analista" ? "survey" : "crew")}</header>
     ${stats(reports)}
     <div class="dashboard"><div class="dashboard-side"><section class="panel"><header class="panel-head"><div><h2>Reportes por día</h2><p>Últimos ${activityPeriod} días · ${days.reduce((sum, day) => sum + day.count, 0)} reportes</p></div>
     <div class="period-selector" aria-label="Periodo">${[7,14,30].map(days => `<button type="button" data-period="${days}" aria-pressed="${days === activityPeriod}">${days} d</button>`).join("")}</div></header>
@@ -603,6 +673,7 @@ function analytics() {
     <p class="chart-readout" id="chartReadout" aria-live="polite">Seleccioná un día para ver su actividad.</p></section>${recentMovements()}</div>
     <div class="dashboard-side">${statusOverview(reports)}<section class="panel metrics"><h2>Atención de reportes</h2>
     <dl><div><dt>Casos abiertos</dt><dd>${open.length}</dd></div><div><dt>Impacto alto pendiente</dt><dd>${open.filter(item => severityOf(item) === "high").length}</dd></div><div><dt>Tiempo medio de resolución</dt><dd>${meanHours === null ? "—" : meanHours + " h"}</dd></div></dl></section>${coveragePanel()}</div></div>`;
+  mountPageRoadScene();
   document.querySelector("#analyticsCsv").addEventListener("click", () => exportCsv(sorted(reports)));
   const dayButtons = [...main.querySelectorAll("[data-chart-day]")];
   for (const button of dayButtons) button.addEventListener("click", () => {
@@ -621,9 +692,9 @@ function analytics() {
 function listing(municipal) {
   const records = municipal ? reports : reports.filter(item => item.mine);
   const savedFilters = listingFilters[municipal ? "municipal" : "reportes"];
-  main.innerHTML = `<header class="page-head"><div><h1>${municipal ? "Panel municipal" : "Mis reportes"}</h1>
+  main.innerHTML = `<header class="page-head scene-page"><div><h1>${municipal ? "Panel municipal" : "Mis reportes"}</h1>
     <p>${municipal ? "Consultá la bandeja, revisá ubicaciones y actualizá el estado de los reportes de prueba." : "Consultá tus reportes y revisá su historial de atención."}</p></div>
-    ${municipal ? `<button class="button" id="exportReport" type="button">${icon("download")} Exportar CSV</button>` : link("reportar", "Nuevo reporte", "plus", "primary")}</header>
+    ${municipal ? `<button class="button" id="exportReport" type="button">${icon("download")} Exportar CSV</button>` : link("reportar", "Nuevo reporte", "plus", "primary")}${renderedRoadScene(municipal ? "depot" : "neighborhood")}</header>
   ${!municipal && lastCreated ? `<div class="receipt" role="status">${icon("check")}<div><strong>Reporte registrado</strong><p>Tu código de seguimiento es <b>${e(lastCreated)}</b>.</p></div><button class="button" type="button" data-id="${e(lastCreated)}">Ver detalle</button></div>` : ""}
   ${stats(records)}
   <div class="${municipal ? "dashboard municipal-grid" : ""}"><section class="panel"><header class="panel-head"><div>
@@ -639,6 +710,7 @@ function listing(municipal) {
   <div class="results-tools"><div class="result-count" id="count" aria-live="polite"></div><label class="watch-filter"><input type="checkbox" id="filterTracked"> ${municipal ? "Solo guardados" : "Guardados del espacio"}</label><button class="button flat" id="clearFilters" type="button" hidden>Limpiar filtros</button></div>
   <div id="results"></div></section>
   ${municipal ? `<div class="dashboard-side">${mapPanel("Mapa municipal", "Los marcadores siguen los filtros de la bandeja.")}${statusOverview(records)}</div>` : ""}</div>`;
+  mountPageRoadScene();
   const search = document.querySelector("#filterText");
   const status = document.querySelector("#filterStatus");
   const severity = document.querySelector("#filterSeverity");
@@ -771,8 +843,12 @@ function openComparison() {
   if (!detail.open) detail.showModal();
 }
 
+function sameDraft(submitted, current) {
+  return current != null && Object.entries(submitted).every(([field, value]) => current[field] === value);
+}
+
 function bindForm() {
-  main.innerHTML = `<header class="page-head"><div><h1>Nuevo reporte</h1><p>Contá qué pasó, agregá una foto y marcá dónde está el hueco.</p></div>${link("reportes", "Mis reportes", "list")}</header>
+  main.innerHTML = `<header class="page-head repair-cover"><div><h1>Nuevo reporte</h1><p>Contá qué pasó, agregá una foto y marcá dónde está el hueco.</p></div>${link("reportes", "Mis reportes", "list")}<canvas class="diorama-canvas repair-diorama" aria-hidden="true"></canvas>${renderedRoadScene("repair")}</header>
   <div class="draft-strip"><div><strong>Prepará tu reporte</strong><small id="draftState" role="status">El texto y las coordenadas se guardan en este navegador.</small></div>
     <button type="button" class="button" id="useExample">${icon("note")} Usar ejemplo</button></div>
   <div class="form-checklist" aria-label="Avance del reporte">
@@ -805,6 +881,7 @@ function bindForm() {
     <div class="report-submit"><p id="formError" class="inline-note error" role="alert" hidden></p>
       <div class="form-actions"><button class="button primary" type="submit">${icon("plus")} Enviar reporte</button>${link("inicio", "Volver al inicio", "")}</div></div>
     </form>`;
+  sceneCleanup = RoadDiorama.mountArtwork(main.querySelector(".road-render--repair"), main.querySelector(".repair-diorama"), "repair");
   const form = document.querySelector("#reportForm");
   const image = document.querySelector("#photoPreview");
   const error = document.querySelector("#formError");
@@ -832,8 +909,10 @@ function bindForm() {
       step.setAttribute("aria-label", step.textContent.trim() + (complete[index] ? ": completo" : ": pendiente"));
     }
   }
+  const draftFields = () => ({ title: title.value, place: place.value, description: description.value,
+    lat: lat.value, lng: lng.value, severity: severity.value });
   function saveDraft() {
-    const fields = { title: title.value, place: place.value, description: description.value, lat: lat.value, lng: lng.value, severity: severity.value };
+    const fields = draftFields();
     const hasContent = [fields.title, fields.place, fields.description, fields.lat, fields.lng].some(Boolean) || fields.severity !== "medium";
     if (RoadData.writePreference("draft", hasContent ? fields : null)) {
       draftState.textContent = hasContent ? "Borrador guardado. La fotografía se vuelve a adjuntar al regresar." : "El texto y las coordenadas se guardan en este navegador.";
@@ -958,7 +1037,7 @@ function bindForm() {
       { timeout: 8000 }
     );
   });
-  photo.addEventListener("change", () => {
+  photo.addEventListener("change", async () => {
     const file = photo.files[0];
     if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
     photoPreviewUrl = null;
@@ -974,9 +1053,21 @@ function bindForm() {
       updateChecklist();
       return;
     }
-    photoPreviewUrl = URL.createObjectURL(file);
-    image.src = photoPreviewUrl;
-    image.hidden = false;
+    const previewUrl = URL.createObjectURL(file);
+    photoPreviewUrl = previewUrl;
+    image.src = previewUrl;
+    try {
+      await image.decode();
+      if (photoPreviewUrl !== previewUrl || !form.isConnected) return;
+      image.hidden = false;
+    } catch {
+      if (photoPreviewUrl !== previewUrl || !form.isConnected) return;
+      URL.revokeObjectURL(previewUrl);
+      photoPreviewUrl = null;
+      image.removeAttribute("src");
+      photo.setCustomValidity("Elegí una fotografía que el navegador pueda abrir.");
+      photo.reportValidity();
+    }
     updateChecklist();
   });
   let pendingReport;
@@ -985,6 +1076,8 @@ function bindForm() {
     const submit = form.querySelector("[type=submit]");
     if (submit.disabled) return;
     const data = new FormData(form);
+    const submittedDraft = draftFields();
+    const submittedPhoto = photo.files[0];
     const title = data.get("title").trim();
     const description = data.get("description").trim();
     const reference = data.get("place").trim();
@@ -1014,8 +1107,11 @@ function bindForm() {
       const saved = await RoadData.create(record, seed);
       mergeReport(saved);
       lastCreated = saved.id;
-      if (form.isConnected && location.hash === "#reportar") {
+      const unchanged = sameDraft(submittedDraft, draftFields()) && photo.files[0] === submittedPhoto;
+      if (sameDraft(submittedDraft, RoadData.readPreference("draft", null)) && (!form.isConnected || unchanged)) {
         RoadData.writePreference("draft", null);
+      }
+      if (form.isConnected && location.hash === "#reportar" && unchanged) {
         Object.assign(listingFilters.reportes, { term: "", status: "", severity: "", order: "recent", tracked: false });
         location.hash = "reportes";
       } else if (activePage !== "reportar") {
@@ -1070,6 +1166,15 @@ function distanceMeters(a, b, c, d) {
   return RoadAtlas.distance([a,b], [c,d]);
 }
 
+function openLinkedReport() {
+  if (!pendingReportLink || !initialData || document.querySelector("#signalIntro").open ||
+      detail.open || cityPreview.open || immersiveMap.open) return;
+  const id = pendingReportLink;
+  pendingReportLink = "";
+  if (reports.some(item => item.id === id)) openDetail(id);
+  else notify("No se encontró el reporte " + id + ".", "warning");
+}
+
 function openDetail(id) {
   const record = reports.find(item => item.id === id);
   if (!record) return;
@@ -1084,7 +1189,8 @@ function openDetail(id) {
       <div><dt>Impacto registrado</dt><dd><span class="impact ${severityOf(record)}">${severities[severityOf(record)]}</span></dd></div></dl>
     <div><h3>Descripción</h3><p>${e(record.description)}</p></div>
     ${hasPhoto ? `<img src="${e(record.photo)}" alt="Fotografía del hueco reportado">` : record.hasPhoto ? `<p class="inline-note" data-photo="${e(id)}">Cargando fotografía…</p>` : `<p class="inline-note">Este registro de ejemplo no tiene una fotografía adjunta.</p>`}
-    <div class="case-map-links"><button type="button" class="button" data-open-case-map>${icon("map")} Ubicar en el mapa</button><button type="button" class="button" data-open-case-city>${icon("compass")} Ver en 3D</button></div>
+    <div class="case-map-links"><button type="button" class="button" data-open-case-map>${icon("map")} Ubicar en el mapa</button><button type="button" class="button" data-open-case-city>${icon("compass")} Ver en 3D</button>
+    ${RoadData.spring ? `<button type="button" class="button" data-share-case>${icon("copy")} Compartir ficha</button>` : ""}</div>
     <div><h3>Historial de atención</h3><ol class="timeline">${record.history.map(entry => `<li>
       <strong>${entry.type === "note" ? "Nota de seguimiento" : statuses[entry.status].name}</strong>
       <small>${timeFormat.format(new Date(entry.at))} · ${e(entry.actor)}</small>${entry.note ? `<p>${e(entry.note)}</p>` : ""}
@@ -1109,6 +1215,30 @@ function openDetail(id) {
     detail.close();
     if (activePage === "historia") render(true);
     else location.hash = "historia";
+  });
+  detail.querySelector("[data-share-case]")?.addEventListener("click", async event => {
+    const control = event.currentTarget;
+    const target = new URL("/", location.href);
+    target.searchParams.set("reporte", id);
+    target.hash = "visor";
+    try {
+      await navigator.clipboard.writeText(target.href);
+      if (control.isConnected) notify("Enlace de la ficha copiado.", "success");
+    } catch {
+      if (!control.isConnected) return;
+      let field = detail.querySelector("[data-share-url]");
+      if (!field) {
+        field = document.createElement("input");
+        field.className = "field";
+        field.readOnly = true;
+        field.dataset.shareUrl = "";
+        field.setAttribute("aria-label", "Enlace de la ficha");
+        control.closest(".case-map-links").after(field);
+      }
+      field.value = target.href;
+      field.focus();
+      field.select();
+    }
   });
   detail.querySelector("[data-print]").addEventListener("click", () => window.print());
   detail.querySelector("[data-copy]").addEventListener("click", async () => {
@@ -1194,9 +1324,11 @@ function openDetail(id) {
 }
 
 function mountMap(element, settings) {
-  let locationCenter = [...center];
-  let zoom = settings.zoom ?? 14;
+  let locationCenter = [...(settings.camera?.center ?? center)];
+  let zoom = settings.camera?.zoom ?? settings.zoom ?? 14;
   let records = settings.records ?? [];
+  let projectedZoom;
+  let projectedRecords;
   let selection = null;
   let userPoint = null;
   let focused = "";
@@ -1403,18 +1535,28 @@ function mountMap(element, settings) {
       }
     }
     updateTileStatus();
-    const displayed = records.filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lng)).map(item => {
-      const [x,y] = projection(item.lat, item.lng);
+    if (!projectedRecords || projectedZoom !== zoom) {
+      projectedZoom = zoom;
+      projectedRecords = records.filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lng)).map(item => {
+        const [x,y] = projection(item.lat,item.lng);
+        return {item,x,y};
+      });
+    }
+    const displayed = projectedRecords.map(({item,x,y}) => {
       return { item, x: x - left, y: y - top };
     }).filter(point => point.x >= -10 && point.x <= width + 10 && point.y >= -10 && point.y <= height + 10);
-    if (visibleReadout) visibleReadout.textContent = displayed.length + " de " + records.length + " en vista";
+    if (visibleReadout) {
+      const summary = displayed.length + " de " + records.length + " en vista";
+      if (visibleReadout.textContent !== summary) visibleReadout.textContent = summary;
+    }
+    settings.onViewport?.(displayed,{center:[...locationCenter],zoom});
     if (userPoint) {
       const [x,y] = projection(...userPoint);
       userDot.style.left = x-left + "px";
       userDot.style.top = y-top + "px";
       userDot.hidden = false;
     }
-    const groups = RoadAtlas.cluster(displayed, zoom >= 17 ? 17 : 34);
+    const groups = RoadAtlas.cluster(displayed, zoom >= 17 ? 28 : zoom >= 16 ? 34 : 42);
     if (selection) {
       const [x,y] = projection(...selection);
       groups.push({ x:x-left, y:y-top, items:[{ id:"selection", status:"selected" }] });
@@ -1465,8 +1607,20 @@ function mountMap(element, settings) {
         const selected = item.id === "selection";
         marker = document.createElement(selected ? "span" : "button");
         marker.className = "map-marker " + (isGroup ? "atlas-group" : item.status);
-        marker.innerHTML = isGroup ? String(group.items.length) : '<span class="pin-glyph">' + icon(selected ? "pin" : statuses[item.status].icon) + '</span>';
-        marker.setAttribute("aria-label", isGroup ? group.items.length + " reportes cercanos" : selected ? "Ubicación seleccionada" : item.id + ": " + item.title + ", " + statuses[item.status].name);
+        let groupLabel = "";
+        if (isGroup) {
+          const { paint, counts, lead } = RoadAtlas.composition(group.items);
+          marker.style.setProperty("--cluster-colors", paint ?? "#b1c5e2");
+          marker.innerHTML = '<span class="cluster-face"><span class="cluster-glyph">' + icon(lead) +
+            '</span><strong class="cluster-total">' + group.items.length + '</strong><i class="cluster-meter" aria-hidden="true"></i></span>';
+          const breakdown = [[counts.pending,counts.pending === 1 ? "pendiente" : "pendientes"],[counts.progress,"en proceso"],[counts.done,counts.done === 1 ? "resuelto" : "resueltos"]]
+            .filter(([count]) => count).map(([count,label]) => count + " " + label).join(", ");
+          groupLabel = group.items.length + " reportes cercanos: " + breakdown;
+          marker.title = groupLabel;
+        } else {
+          marker.innerHTML = '<span class="pin-glyph">' + icon(selected ? "pin" : RoadAtlas.glyph(item.status)) + '</span>';
+        }
+        marker.setAttribute("aria-label", isGroup ? groupLabel : selected ? "Ubicación seleccionada" : item.id + ": " + item.title + ", " + statuses[item.status].name);
         if (!selected) {
           marker.type = "button";
           if (!isGroup) marker.title = item.title;
@@ -1716,8 +1870,9 @@ function mountMap(element, settings) {
   observer.observe(element);
   fitWhenReady();
   return {
-    update(next) { records = next; clusterPanel.hidden = true; if (inspection && !records.some(record => record.id === inspection)) inspect(""); layout(); },
+    update(next) { records = next; projectedRecords = undefined; clusterPanel.hidden = true; if (inspection && !records.some(record => record.id === inspection)) inspect(""); layout(); },
     center:centerOn,
+    fit:fitView,
     showUser(lat,lng) {
       userPoint = [lat,lng];
       centerOn(lat,lng);
@@ -1749,34 +1904,41 @@ const routes = new Map([
 function profilePanel() {
   if (RoadData.spring) {
     detail.setAttribute("aria-labelledby","dialogTitle");
-    detail.innerHTML = `<header class="dialog-head"><div><h2 id="dialogTitle">Tu cuenta</h2><p>${e(RoadData.accountName)} · ${roleLabels[RoadData.spring]}</p></div><button class="icon-button" type="button" data-close aria-label="Cerrar">${icon("x")}</button></header>
-      <div class="dialog-body"><div class="spatial-actions">${link("inicio","Vista general","grid")}${link("reportes","Mis reportes","list")}
-      <a class="button" href="/practica">${icon("compass")} Modo de práctica</a>
-      <button type="button" class="button flat" data-play-intro>${icon("progress")} Repetir introducción</button></div></div>`;
+    const email = document.querySelector('meta[name="roadsignal-account"]')?.content;
+    detail.innerHTML = `<header class="dialog-head"><div><h2 id="dialogTitle">Mi cuenta</h2><p>Portal RoadSignal</p></div><button class="icon-button" type="button" data-close aria-label="Cerrar">${icon("x")}</button></header>
+      <div class="dialog-body"><div class="account-role-card workspace-account" data-account-role="${RoadData.spring}"><span class="account-role-icon">${icon(RoadData.spring === "staff" ? "grid" : "user")}</span><div><strong>${e(RoadData.accountName)}</strong><p>${e(email)}</p><span class="workspace-permission">${roleLabels[RoadData.spring]}</span></div></div>
+      ${RoadData.spring === "staff" ? `<section aria-labelledby="workViewTitle"><h3 id="workViewTitle">Vista de trabajo</h3><p class="help">Elegí las herramientas que querés tener a mano. El permiso administrador sigue activo.</p><div class="profile-grid">${Object.entries(workViews).map(([key,view]) =>
+        `<button type="button" class="profile-option" data-work-view="${key}" aria-pressed="${activeProfile === key}">${icon(view.icon)}<strong>${view.name}</strong><span>${view.description}</span></button>`).join("")}</div></section>` : ""}
+      <div class="spatial-actions">${RoadData.spring === "citizen" ? link("reportes","Mis reportes","list","primary") : ""}<a class="button" href="${workspaceDestination()}">${icon("compass")} Entrar a práctica</a><button type="button" class="button flat" data-account-logout>${icon("logout")} Cerrar sesión</button></div></div>`;
     detail.querySelector("[data-close]").addEventListener("click",() => detail.close());
-    detail.querySelector("[data-play-intro]").addEventListener("click",() => {
-      detail.close();
-      RoadIntro.play(document.querySelector("#profileMenu"));
-    });
+    detail.querySelector("[data-account-logout]").addEventListener("click",() => document.querySelector(".final-logout")?.requestSubmit());
     for (const shortcut of detail.querySelectorAll('a[href^="#"]')) shortcut.addEventListener("click",() => detail.close());
+    for (const control of detail.querySelectorAll("[data-work-view]")) control.addEventListener("click", () => {
+      const role = control.dataset.workView;
+      activeProfile = role;
+      detail.close();
+      const target = workViews[role].route;
+      if (activePage === target) render(true);
+      else location.hash = target;
+      notify("Vista de trabajo: " + workViews[role].name + ".", "success");
+    });
     if (!detail.open) detail.showModal();
     return;
   }
   detail.setAttribute("aria-labelledby", "dialogTitle");
-  detail.innerHTML = `<header class="dialog-head"><div><h2 id="dialogTitle">Perfiles de RoadSignal</h2><p>Elegí cómo querés recorrer la demostración.</p></div>
+  detail.innerHTML = `<header class="dialog-head"><div><h2 id="dialogTitle">Perfiles de RoadSignal</h2><p>Roles de práctica · Datos ficticios</p></div>
     <button type="button" class="icon-button" data-close aria-label="Cerrar">${icon("x")}</button></header>
     <div class="dialog-body"><div class="profile-grid">
       <button type="button" class="profile-option" data-role="citizen" aria-pressed="${activeProfile === "citizen"}">
-        ${icon("user")}<strong>Cliente / ciudadanía</strong><span>Creá reportes, consultá el historial y guardá casos en seguimiento.</span></button>
+        ${icon("user")}<strong>Ciudadanía</strong><span>Creá reportes, consultá el historial y guardá casos en seguimiento.</span></button>
       <button type="button" class="profile-option" data-role="staff" aria-pressed="${activeProfile === "staff"}">
         ${icon("grid")}<strong>Administración</strong><span>Filtrá casos por impacto, actualizá estados y exportá el listado.</span></button>
       <button type="button" class="profile-option" data-role="analyst" aria-pressed="${activeProfile === "analyst"}">
         ${icon("progress")}<strong>Análisis</strong><span>Consultá tendencias, compará ubicaciones y exportá datos.</span></button>
-    </div><form id="profileNames" class="form-body profile-form"><label>Nombre del perfil ciudadano<input class="field" name="citizen" maxlength="36" value="${e(profileName("citizen"))}"></label>
+    </div><details class="profile-settings"><summary>Nombres de los perfiles</summary><form id="profileNames" class="form-body profile-form"><label>Nombre del perfil ciudadano<input class="field" name="citizen" maxlength="36" value="${e(profileName("citizen"))}"></label>
     <label>Nombre del perfil de administración<input class="field" name="staff" maxlength="36" value="${e(profileName("staff"))}"></label>
     <label>Nombre del perfil de análisis<input class="field" name="analyst" maxlength="36" value="${e(profileName("analyst"))}"></label>
-    <button type="submit" class="button primary">Guardar nombres</button></form>
-    <button type="button" class="button flat" data-play-intro>${icon("progress")} Repetir introducción</button>
+    <button type="submit" class="button primary">Guardar nombres</button></form></details>
     <p class="inline-note">Los nombres se guardan en este navegador. Los tres perfiles son de demostración.</p></div>`;
   detail.querySelector("[data-close]").addEventListener("click", () => detail.close());
   for (const control of detail.querySelectorAll("[data-role]")) {
@@ -1786,10 +1948,6 @@ function profilePanel() {
       location.hash = next;
     });
   }
-  detail.querySelector("[data-play-intro]").addEventListener("click", () => {
-    detail.close();
-    RoadIntro.play(document.querySelector("#profileMenu"));
-  });
   detail.querySelector("#profileNames").addEventListener("submit", event => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
@@ -1804,8 +1962,8 @@ function profilePanel() {
 function updateProfileDisplay() {
   const name = RoadData.accountName || profileName(activeProfile);
   document.querySelector("#topRole").textContent = name;
-  document.querySelector("#profileMenu").title = roleLabels[activeProfile] + " · " + name;
-  document.querySelector("#profileMenu").setAttribute("aria-label", "Abrir perfiles · " + roleLabels[activeProfile]);
+  document.querySelector("#profileMenu").title = (RoadData.spring === "staff" ? workViews[activeProfile].name : roleLabels[activeProfile]) + " · " + name;
+  document.querySelector("#profileMenu").setAttribute("aria-label", (RoadData.spring ? "Mi cuenta · " : "Perfiles de práctica · ") + roleLabels[activeProfile]);
   const initials = name.split(/\s+/).slice(0, 2).map(word => [...word][0]).join("").toUpperCase();
   document.querySelector("#profileAvatar").textContent = initials;
 }
@@ -1853,11 +2011,62 @@ function openCommand() {
   input.focus();
 }
 
+const navigationGroups = {
+  explorar: [
+    ["inicio", "grid", "Vista general"], ["visor", "map", "Mapa de reportes"],
+    ["actividad", "progress", "Actividad vial"], ["historia", "clock", "Heredia en el tiempo"]
+  ],
+  ciudadania: [["reportar", "plus", "Nuevo reporte"], ["reportes", "list", "Mis reportes"]],
+  municipal: [["municipal", "list", "Bandeja municipal"], ["analista", "progress", "Mesa de análisis"]]
+};
+
+function renderNavigation(profile) {
+  const { explorar, ciudadania, municipal } = navigationGroups;
+  const title = { analyst: "Análisis vial", staff: "Operaciones municipales", citizen: RoadData.spring === "staff" ? "Atención ciudadana" : "Portal ciudadano" };
+  const sections = [];
+  if (profile === "staff") sections.push(["Gestión municipal", municipal.slice(0, 1)]);
+  if (profile === "analyst") sections.push(["Análisis", municipal.slice(1)]);
+  if (profile === "citizen" || (profile === "staff" && RoadData.spring)) sections.push(["Reportes", ciudadania]);
+  const canOpenHome = profile === "citizen" || Boolean(RoadData.spring);
+  sections.unshift(["Explorar", canOpenHome ? explorar : explorar.slice(1)]);
+  document.querySelector(".nav-title span").textContent = title[profile];
+  document.querySelector("#navigation").innerHTML = sections.map(([label, pages]) => {
+    const links = pages.map(([page, glyph, name]) =>
+      '<a href="#' + page + '" data-page="' + page + '"' + (page === activePage ? ' aria-current="page"' : "") +
+      '><span class="nav-glyph">' + icon(glyph) + '</span><span>' + name + '</span>' +
+      '<span class="nav-chevron" aria-hidden="true">' + icon("chev") + "</span></a>");
+    return '<div class="nav-group"><span class="nav-heading">' + label + "</span>" + links.join("") + "</div>";
+  }).join("");
+}
+
+function workspaceDestination() {
+  const page = RoadData.practice && ["municipal","analista"].includes(activePage) ? "inicio" : activePage;
+  return (RoadData.practice ? "/" : "/practica") + "?cambio=1#" + page;
+}
+
+function updateWorkspace() {
+  const toolbar = document.querySelector("#workspaceToolbar");
+  const switching = RoadData.practice || Boolean(RoadData.spring);
+  toolbar.hidden = !switching;
+  if (!switching) return;
+  toolbar.querySelector(".workspace-icon").innerHTML = icon(RoadData.practice ? "compass" : "map");
+  toolbar.querySelector("#workspaceMode").textContent = RoadData.practice ? "Modo práctica" : "Portal normal";
+  toolbar.querySelector("#workspaceDescription").textContent = RoadData.practice ? "Reportes ficticios · Cambios en este navegador" : "Reportes reales · Cambios compartidos";
+  const modeSwitch = toolbar.querySelector("#modeSwitch");
+  modeSwitch.href = workspaceDestination();
+  modeSwitch.querySelector("span").textContent = RoadData.practice ? "Volver al portal" : "Entrar a práctica";
+  const role = toolbar.querySelector("#workspaceRole");
+  role.hidden = RoadData.spring !== "staff" && !RoadData.practice;
+  role.innerHTML = icon(workViews[activeProfile].icon) + "<span>" + workViews[activeProfile].name + "</span>";
+  role.setAttribute("aria-label", "Cambiar vista de trabajo. Actual: " + workViews[activeProfile].name);
+}
+
 function render(shouldFocus = false) {
-  const requested = location.hash.slice(1);
+  const requested = location.hash.slice(1) || (pendingReportLink ? "visor" : "");
   activePage = routes.has(requested) ? requested : "inicio";
   if (RoadData.spring === "citizen" && ["municipal","analista"].includes(activePage)) activePage = "inicio";
   document.body.dataset.view = activePage;
+  document.body.dataset.mode = RoadData.practice ? "practice" : "portal";
   if (detail.open) detail.close();
   if (mapCleanup) mapCleanup();
   if (sceneCleanup) sceneCleanup();
@@ -1867,35 +2076,17 @@ function render(shouldFocus = false) {
   mapCleanup = null;
   sceneCleanup = null;
   chronicleCleanup = null;
-  if (!RoadData.spring) {
+  if (RoadData.spring !== "citizen") {
     if (activePage === "municipal") activeProfile = "staff";
     if (activePage === "analista") activeProfile = "analyst";
-    if (["inicio", "reportar", "reportes"].includes(activePage)) activeProfile = "citizen";
+    if (!RoadData.spring && ["inicio", "reportar", "reportes"].includes(activePage)) activeProfile = "citizen";
   }
-  const municipal = activeProfile === "staff";
   document.body.dataset.profile = activeProfile;
   if (RoadData.readPreference("activeRole", "citizen") !== activeProfile) RoadData.writePreference("activeRole", activeProfile);
   document.querySelector("#crumb").textContent = routes.get(activePage);
   updateProfileDisplay();
-  document.querySelector(".nav-title").textContent = activeProfile === "analyst" ? "PERFIL DE ANÁLISIS" : municipal ? "PORTAL MUNICIPAL" : "PORTAL CIUDADANO";
-  document.querySelector("#navigation").innerHTML = activeProfile === "analyst"
-    ? `<a href="#analista" data-page="analista">${icon("progress")} Mesa de análisis</a>
-       <a href="#visor" data-page="visor">${icon("map")} Mapa de reportes</a>
-       <a href="#actividad" data-page="actividad">${icon("list")} Actividad vial</a>`
-    : municipal
-    ? `${RoadData.spring ? `<a href="#inicio" data-page="inicio">${icon("grid")} Vista general</a>` : ""}
-       <a href="#municipal" data-page="municipal">${icon("list")} Bandeja municipal</a>
-       <a href="#visor" data-page="visor">${icon("map")} Mapa de reportes</a>
-       <a href="#actividad" data-page="actividad">${icon("progress")} Actividad vial</a>
-       ${RoadData.spring ? `<a href="#analista" data-page="analista">${icon("progress")} Mesa de análisis</a>
-       <a href="#reportar" data-page="reportar">${icon("plus")} Nuevo reporte</a><a href="#reportes" data-page="reportes">${icon("list")} Mis reportes</a>` : ""}`
-    : `<a href="#inicio" data-page="inicio">${icon("grid")} Vista general</a>
-       <a href="#reportar" data-page="reportar">${icon("plus")} Nuevo reporte</a>
-       <a href="#reportes" data-page="reportes">${icon("list")} Mis reportes</a>
-       <a href="#visor" data-page="visor">${icon("map")} Mapa de reportes</a>
-       <a href="#actividad" data-page="actividad">${icon("progress")} Actividad vial</a>`;
-  document.querySelector("#navigation").insertAdjacentHTML("beforeend", `<a href="#historia" data-page="historia">${icon("clock")} Heredia en el tiempo</a>`);
-  document.querySelector(`nav [data-page="${activePage}"]`)?.setAttribute("aria-current", "page");
+  renderNavigation(activeProfile);
+  updateWorkspace();
   document.querySelector("#switchRole span").textContent = RoadData.spring ? "Mi cuenta" : "Cambiar perfil";
   sidebar.classList.remove("open");
   menu.setAttribute("aria-expanded", "false");
@@ -1905,28 +2096,20 @@ function render(shouldFocus = false) {
   if (activePage === "actividad" || activePage === "analista") analytics();
   if (activePage === "visor") mapExplorer();
   if (activePage === "historia") {
-    main.innerHTML = RoadChronicle.layout(icon, link);
+    main.innerHTML = RoadChronicle.layout(icon, link, renderedRoadScene("archive"));
+    mountPageRoadScene();
     chronicleCleanup = RoadChronicle.mount(main,reports,e,chronicleState,(element, records) =>
       mountMap(element,{ records, open:openDetail, zoom:15, fit:reports }));
   }
   if (RoadData.spring && !reports.length && ["inicio","visor","actividad","historia","municipal","analista"].includes(activePage)) {
     const anchor = main.querySelector(".page-head") ?? main.firstElementChild;
-    const practiceUrl = activePage === "inicio" ? "/practica#inicio" : "/practica#" + activePage;
+    const practiceUrl = workspaceDestination();
     anchor?.insertAdjacentHTML("afterend", `<section class="panel report-empty-overview" aria-label="Estado de los reportes"><div class="section-pad">
       <strong>Todavía no hay reportes registrados</strong>
       <p>Podés abrir esta misma vista con reportes ficticios o crear el primer reporte en el portal.</p>
       <div class="spatial-actions"><a class="button primary" href="${practiceUrl}">${icon("compass")} Ver reportes de ejemplo</a>
       ${link("reportar","Crear reporte","plus","flat")}</div></div></section>`);
   }
-  const tip = {
-    reportar: "Empezá por el título y la descripción. Después adjuntá una foto y marcá el punto. Si estás probando el sitio, podés precargar datos con «Usar ejemplo» y adjuntar una foto de prueba.",
-    reportes: "Abrí un reporte para ver su foto, ubicación e historial. Pendiente significa que espera revisión. En proceso indica que ya lo están atendiendo. Resuelto significa que ya fue atendido.",
-    visor: "Tocá un punto para abrir la vista rápida. Si hay varios juntos, el número abre su lista. Usá «Capas» para resaltar reportes y «Medir» para calcular la distancia en línea recta entre dos puntos.",
-    actividad: "Elegí cuántos días querés revisar. Tocá una barra para ver cuántos reportes se registraron ese día.",
-    municipal: "Buscá un reporte pendiente y abrilo para revisar su foto y ubicación. Registrá el cambio de estado desde la ficha.",
-    analista: "Elegí un periodo y revisá cuántos reportes se registraron. Si querés ver en qué lugar se concentran, abrí el mapa de reportes."
-  }[activePage];
-  if (tip) main.querySelector(".page-head")?.insertAdjacentHTML("afterend", `<details class="section-help"><summary>${icon("note")} Cómo usar esta página</summary><p>${tip}</p></details>`);
   const nativeTransition = document.documentElement?.classList.contains("road-route-motion");
   for (const [index, section] of [...main.children].entries()) {
     if (!nativeTransition) section.classList.add("view-enter");
@@ -1964,6 +2147,7 @@ main.addEventListener("click", (event) => {
   }
 });
 document.querySelector("#profileMenu").addEventListener("click", profilePanel);
+document.querySelector("#workspaceRole").addEventListener("click", profilePanel);
 immersiveMap.querySelector("[data-close-immersive]").addEventListener("click", () => immersiveMap.close());
 document.querySelector("#commandSearch").addEventListener("click", openCommand);
 detail.addEventListener("close", () => {
@@ -1976,10 +2160,6 @@ document.querySelector("#switchRole").addEventListener("click", () => {
   profilePanel();
 });
 menu.addEventListener("click", () => menu.setAttribute("aria-expanded", String(sidebar.classList.toggle("open"))));
-document.querySelector(".skip").addEventListener("click", (event) => {
-  event.preventDefault();
-  main.focus();
-});
 document.addEventListener("click", event => {
   if (event.target.closest('[data-id],[data-close]')) {
     playCue("tap");
@@ -2041,17 +2221,22 @@ document.querySelector("#shareSpace").addEventListener("click", async () => {
   }
 });
 function dataSignature(items) {
-  return JSON.stringify(items.map(({ id, status, version, mine, history }) => [id, status, version ?? null, mine, history])
+  return JSON.stringify(items.map(({ id, status, version, mine, history }) =>
+    [id,status,version ?? null,mine,RoadData.spring ? null : history])
     .sort((a, b) => a[0].localeCompare(b[0])));
 }
 
 const syncControl = document.querySelector("#syncReports");
 const syncLabel = document.querySelector("#syncLabel");
+const syncClock = new Intl.DateTimeFormat("es-CR",{ hour:"numeric",minute:"2-digit",timeZone:"America/Costa_Rica" });
+let lastSync;
 function showSync(state, label) {
   syncControl.dataset.sync = state;
   syncControl.disabled = state === "loading";
   syncLabel.textContent = label;
-  syncControl.title = label + " · Actualizar reportes";
+  const timing = lastSync && RoadData.online ? " · Última consulta " + syncClock.format(lastSync) : "";
+  syncControl.title = label + timing + " · Actualizar reportes";
+  syncControl.setAttribute("aria-label", syncControl.title);
 }
 
 async function refreshReports(manual) {
@@ -2079,10 +2264,12 @@ async function refreshReports(manual) {
       }
     }
     initialData = true;
-    showSync("ready", RoadData.online ? "Actualizado" : "Modo local");
-    if (manual) notify("Reportes actualizados.", "success");
+    openLinkedReport();
+    lastSync = new Date();
+    showSync("ready", RoadData.online ? "Al día" : "En este equipo");
+    if (manual) notify(RoadData.online ? (changed ? "Reportes sincronizados." : "Los reportes ya estaban al día.") : "Reportes locales listos.", "success");
   } catch {
-    showSync("error", "Sin conexión");
+    showSync("error", "Reintentar");
     if (manual || !initialData) notify("No se pudo actualizar. Podés reintentar desde la barra superior.", "warning");
   }
 }
@@ -2113,5 +2300,13 @@ window.addEventListener("focus", () => {
 });
 window.addEventListener("online", () => { if (RoadData.online) void refresh(); });
 render();
+const workspaceArrival = new URL(location.href);
+if (workspaceArrival.searchParams.get("cambio") === "1" && (RoadData.practice || RoadData.spring)) {
+  document.querySelector("#workspaceToolbar").classList.add("workspace-arrival");
+  notify(RoadData.practice ? "Entraste a práctica. Los cambios se guardan en este navegador." : "Volviste al portal normal. Estás viendo los reportes compartidos.", "success");
+  workspaceArrival.searchParams.delete("cambio");
+  history.replaceState(history.state, "", workspaceArrival);
+}
+document.querySelector("#signalIntro").addEventListener("close", openLinkedReport);
 RoadIntro.firstVisit();
 void refresh();

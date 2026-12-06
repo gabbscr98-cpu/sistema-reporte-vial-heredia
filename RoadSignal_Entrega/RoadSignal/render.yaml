@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: roadsignal-heredia
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /login
+    envVars:
+      - key: RENDER_DATABASE_URL
+        fromDatabase:
+          name: roadsignal-postgres
+          property: connectionString
+      - key: DB_USER
+        fromDatabase:
+          name: roadsignal-postgres
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: roadsignal-postgres
+          property: password
+      - key: SESSION_SECURE
+        value: "true"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        generateValue: true
+
+databases:
+  - name: roadsignal-postgres
+    databaseName: roadsignal
+    user: roadsignal
+    plan: free
+    region: oregon
+    postgresMajorVersion: "16"
+    ipAllowList: []

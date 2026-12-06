@@ -38,6 +38,22 @@ const RoadAtlas = (() => {
     }
     return groups;
   }
+  const glyphs = { pending:"map-damage", progress:"map-repair", done:"map-clear" };
+  const clusterColors = { pending:"#ffb675", progress:"#8cdbfa", done:"#90e4b3" };
+  function glyph(status) { return Object.hasOwn(glyphs,status) ? glyphs[status] : "pin"; }
+  function composition(items) {
+    const counts = {pending:0,progress:0,done:0};
+    for (const item of items) if (Object.hasOwn(counts,item.status)) counts[item.status]++;
+    const segments = [];
+    let end = 0;
+    for (const [status,count] of Object.entries(counts)) if (count) {
+      const start = end;
+      end += count / items.length * 100;
+      segments.push(clusterColors[status] + " " + start + "% " + Math.min(100,end) + "%");
+    }
+    const leader = Object.keys(counts).find(status => counts[status] > items.length / 2);
+    return { lead:leader ? glyph(leader) : "map-fleet", paint:segments.length > 1 ? "linear-gradient(90deg," + segments.join(",") + ")" : segments[0]?.split(" ")[0], counts };
+  }
   function scale(lat, zoom, maxPixels = 78) {
     const metersPerPixel = 40075016.69 * Math.cos(lat * radians) / (256 * 2 ** zoom);
     const max = Math.max(1, metersPerPixel * maxPixels);
@@ -60,5 +76,5 @@ const RoadAtlas = (() => {
   function distanceLabel(meters) {
     return meters >= 1000 ? distanceFormat.format(meters / 1000) + " km" : Math.round(meters) + " m";
   }
-  return { project, unproject, fit, cluster, scale, zoomAround, distance, distanceLabel, MIN, MAX, clamp };
+  return { project, unproject, fit, cluster, scale, zoomAround, distance, distanceLabel, glyph, composition, MIN, MAX, clamp };
 })();
