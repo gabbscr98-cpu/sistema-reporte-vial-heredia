@@ -120,7 +120,7 @@ const RoadData = (() => {
       headers: spring ? { "content-type":"application/json", [csrfHeader]:csrf } :
         { "content-type": "application/json", "x-roadsignal-space": space, "x-roadsignal-profile": profile },
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(10000)
+      signal: AbortSignal.timeout(method === "GET" ? 90000 : 20000)
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || !result) {

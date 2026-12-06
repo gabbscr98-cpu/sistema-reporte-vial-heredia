@@ -1,0 +1,206 @@
+/* Modo del portal y vistas de trabajo. */
+body { --workspace-top:70px; --mode-ink:#b6f5dc; --mode-base:#153539; --mode-edge:#437a71; --pattern-angle:114deg; }
+body[data-mode=practice] { --mode-ink:#ffdb9a; --mode-base:#422c27; --mode-edge:#af774a; }
+.workspace-toolbar {
+  position:sticky;top:var(--workspace-top);z-index:3;display:flex;align-items:center;justify-content:space-between;
+  min-height:59px;gap:10px;padding:8px clamp(13px,3vw,34px);border-bottom:1px solid var(--mode-edge);
+  background:linear-gradient(108deg,var(--mode-base),#142334 81%);
+  box-shadow:0 10px 25px #07132050;
+}
+.workspace-toolbar[hidden],.workspace-role[hidden] {display:none}
+.workspace-caption,.workspace-actions {display:flex;align-items:center;gap:10px;min-width:0}
+.workspace-caption strong,.workspace-caption small {display:block}
+.workspace-caption strong {color:var(--mode-ink);font:750 .94rem var(--head-font);letter-spacing:.035em}
+.workspace-caption small {color:#d9e3e7;font-size:.73rem;line-height:1.2}
+.workspace-icon {display:grid;place-items:center;width:33px;height:33px;flex:none;color:var(--mode-ink);background:#0b192971;border:1px solid var(--mode-edge);border-radius:9px}
+.workspace-icon svg,.workspace-role svg,.workspace-actions .mode-switch svg {width:16px;height:16px}
+.workspace-actions :is(.workspace-role,.mode-switch) {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;
+  min-height:37px;padding:5px 10px;border:1px solid var(--mode-edge);border-radius:9px;
+  font-size:.78rem;font-weight:750;background:#0e1d2e9e;color:#eef7f9;
+}
+.workspace-actions .mode-switch {background:var(--mode-ink);color:#17242c;border-color:transparent}
+.workspace-actions :is(.workspace-role,.mode-switch):hover {border-color:var(--mode-ink);box-shadow:0 0 0 2px #e6f8ff30}
+.workspace-account {margin-bottom:5px}
+.workspace-account p {overflow-wrap:anywhere}
+.workspace-permission {display:inline-block;margin-top:7px;padding:3px 8px;border:1px solid #7ac7ad81;border-radius:999px;color:#c3f5e2;font-size:.75rem}
+#workViewTitle {margin-bottom:5px}
+#workViewTitle + p {margin:0 0 12px}
+.sync-action {min-width:73px;font-size:.73rem;font-variant-numeric:tabular-nums}
+.sync-action[data-sync=loading] .sync-light {background:none;border:1.5px solid #85aac27a;border-top-color:#c0e6ff}
+.sync-action[data-sync=error] {border-color:#b58264;color:#ffe0bb}
+
+/* Luz y textura específicas por sección. */
+body[data-view=inicio] {--section-glow:#6bd0c6;--pattern-angle:125deg}
+body[data-view=visor] {--section-glow:#7acafa;--pattern-angle:155deg}
+body[data-view=reportar] {--section-glow:#ffb57b;--pattern-angle:130deg}
+body[data-view=reportes] {--section-glow:#85e5cb;--pattern-angle:75deg}
+body[data-view=municipal] {--section-glow:#edc199;--pattern-angle:120deg}
+body[data-view=actividad] {--section-glow:#c4b1f5;--pattern-angle:102deg}
+body[data-view=analista] {--section-glow:#9cbbff;--pattern-angle:38deg}
+body[data-view=historia] {--section-glow:#f0bf8e;--pattern-angle:164deg}
+body[data-mode=practice] {--section-glow:color-mix(in srgb,var(--view-key,#ffd49e),#a49bfa 29%)}
+body > .site-atmosphere > div:last-child {
+  background:
+    repeating-linear-gradient(var(--pattern-angle),transparent 0 37px,color-mix(in srgb,var(--section-glow,#7da7bd) 17%,transparent) 38px,transparent 40px 68px),
+    repeating-radial-gradient(ellipse at 91% 21%,transparent 0 19px,color-mix(in srgb,var(--section-glow,#7da7bd) 18%,transparent) 20px,transparent 22px 37px);
+  opacity:.54;
+  mask-image:linear-gradient(112deg,transparent 17%,#000 80%);
+}
+.shell main .page-head {
+  background:
+    radial-gradient(ellipse at 83% 56%,color-mix(in srgb,var(--section-glow,#90b1d1) 12%,#112331),transparent 52%),
+    repeating-linear-gradient(var(--pattern-angle),transparent 0 37px,#b4d8ee0b 38px,transparent 40px 71px),
+    linear-gradient(114deg,#1c3042,#0a1526);
+}
+.shell main .page-head:has(.road-render.ready) {
+  background:
+    radial-gradient(ellipse at 82% 56%,color-mix(in srgb,var(--section-glow,#90b1d1) 9%,#0a1526),transparent 53%),
+    linear-gradient(108deg,#1c3042 0%,#132438 48%,#0a1526 76%);
+}
+.shell main .page-head:has(.road-render.ready)::before {
+  inset:0;
+  width:100%; height:100%; max-width:none;
+  transform:none;opacity:.55;
+  background:repeating-linear-gradient(var(--pattern-angle),transparent 0 36px,#b7d4e619 37px,transparent 39px 59px);
+  mask-image:linear-gradient(90deg,#000,transparent 58%);
+}
+.shell main .page-head h1 {font-weight:790;letter-spacing:-.058em;line-height:1.04;text-wrap:balance}
+.shell main .page-head h1::after {
+  content:"";display:block;width:62px;height:5px;margin-top:10px;border-radius:5px;
+  background:repeating-linear-gradient(125deg,var(--section-glow,#a9d6d3) 0 5px,transparent 5px 8px);
+}
+.hero.hero-cover .hero-copy {max-width:min(67%,745px)}
+.hero.hero-cover .hero-photo {opacity:.39}
+.hero.hero-cover .hero-copy h1 {line-height:.91;font-weight:790}
+.hero.hero-cover h1 em {background-image:linear-gradient(113deg,#fff7dc 8%,#d4ebdb 48%,#f4bf88);padding-inline-end:.07em;text-decoration:underline;text-decoration-color:#e9c7985c;text-decoration-thickness:.035em;text-underline-offset:.15em}
+.hero.hero-cover .hero-track {mask-image:linear-gradient(90deg,transparent,#000);opacity:.4}
+.hero.hero-cover .hero-copy p:not(.eyebrow) {max-width:37ch}
+.start-paths > a {
+  background:
+    radial-gradient(ellipse at 12% 90%,color-mix(in srgb,var(--path-color,#91e4cb) 21%,transparent),transparent 61%),
+    linear-gradient(135deg,#192d42,#172538);
+  border-color:color-mix(in srgb,var(--path-color,#91e4cb) 39%,#34495a);
+}
+.start-paths > a:nth-child(2) {--path-color:#9acdf9}
+.start-paths > a:nth-child(3) {--path-color:#f5c38b}
+.start-paths > a > svg {color:var(--path-color,#91e4cb)}
+.start-paths > a:is(:hover,:focus-visible) {border-color:var(--path-color,#91e4cb)}
+
+/* La maqueta comparte el plano, la luz y la perspectiva del encabezado. */
+.road-render {
+  --road-light:var(--section-glow,#9ee5d7);
+  background:none;
+  perspective:700px;
+  isolation:auto;
+}
+.road-ground,.road-ground::before,.road-ground::after {
+  content:"";position:absolute;pointer-events:none;
+}
+.road-ground {
+  inset:42% -38% -10% -34%;
+  transform:rotate(-13deg);
+  background:
+    radial-gradient(ellipse at 50% 40%,#081422 4%,transparent 58%),
+    radial-gradient(ellipse at 56% 56%,color-mix(in srgb,var(--road-light) 16%,transparent),transparent 65%);
+}
+.road-ground::before {
+  inset:11% -4% -4%;
+  background:
+    linear-gradient(174deg,transparent 50%,#8bb5d832 51%,#172b3c95 53% 72%,#92bacf38 73%,transparent 74%),
+    repeating-linear-gradient(156deg,transparent 0 23px,#b3dee51e 24px,transparent 25px 39px);
+  transform:skewX(-17deg);
+  mask-image:radial-gradient(ellipse at 53% 53%,#000 15%,#0009 40%,transparent 72%);
+}
+.road-ground::after {
+  inset:41% 9% 7%;
+  background:radial-gradient(ellipse at 49% 42%,#020812ee 0%,#050d1cbb 27%,transparent 68%);
+  transform:translate(calc(var(--perspective-x) * .3),calc(var(--perspective-y) * .3));
+}
+.road-object {position:absolute;inset:0;transform:translate(var(--perspective-x),var(--perspective-y)) rotateX(var(--road-pitch,0deg)) rotateY(var(--road-yaw,0deg))}
+.road-object {
+  z-index:1;
+  mix-blend-mode:lighten;
+}
+.road-render .road-object img {
+  transform:none;
+  filter:saturate(.81) brightness(.91) contrast(1.11);
+  mask-image:radial-gradient(ellipse at 50% 49%,#000 51%,#000c 67%,transparent 87%),linear-gradient(#000 77%,#000d 88%,transparent 99%);
+  mask-composite:intersect;
+}
+.road-object :is(.road-lamp,.road-scan) {transform:none}
+.scene-page .road-render {width:min(100%,254px);margin-block:-22px -40px}
+.road-render--operations {width:min(55%,440px)}
+.city-preview .city-stage[data-mode=night] {
+  background:radial-gradient(ellipse at 47% 41%,#27465a 0%,#152d43 47%,#0c1a2c 85%);
+}
+.city-preview .city-stage[data-mode=night] .city-axis {color:#d2f8e3}
+.city-preview .city-pin-toggle {font-size:.78rem;min-height:37px}
+.city-preview .city-pin-toggle[aria-pressed=true] {border-color:#8ad4be;color:#d8fff0;background:#274947}
+.explorer-viewport-tools,.chronicle-quick {display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.explorer-viewport-tools {margin:2px 0 10px;padding:9px;border:1px solid #5b86a466;border-radius:10px;background:#10263b}
+.explorer-viewport-tools label {display:flex;align-items:center;gap:7px;padding:6px 0;cursor:pointer}
+.explorer-viewport-tools input {accent-color:#82d7ce}
+.explorer-viewport-tools .button {min-height:39px;font-size:.77rem}
+.chronicle-quick {justify-content:flex-start;margin-bottom:12px}
+.chronicle-quick label {display:grid;gap:4px;font-size:.77rem;color:#d6e9f5}
+.chronicle-quick :is(select,input) {border:1px solid #6f92ad;border-radius:8px;color:#edf8ff;background:#15283e;min-height:36px;padding:5px 8px;color-scheme:dark}
+
+/* Secuencia inicial de trazado, luces y relieve. */
+.launch-route {position:absolute;width:min(74%,940px);height:auto;right:-2%;top:11%;pointer-events:none;overflow:visible;color:#9fe5d6;opacity:.8}
+.launch-route path {fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.launch-route .launch-route-halo {stroke-width:6;opacity:.36;filter:blur(4px)}
+.launch-route circle {fill:#fff3c5;stroke:#68d4be;stroke-width:1.5}
+.launch-status {position:absolute;bottom:calc(clamp(28px,7dvh,74px) + 31px);display:flex;gap:clamp(11px,3vw,34px);color:#dcf3ec;font:.78rem var(--head-font);letter-spacing:.11em;text-transform:uppercase}
+.launch-status span {display:flex;align-items:center;gap:6px}
+.launch-status span::before {content:"";width:5px;height:5px;background:#b4efd8;rotate:45deg}
+@media(prefers-reduced-motion:no-preference) {
+  .workspace-arrival .workspace-caption {animation:workspace-arrive .65s var(--studio-ease) both}
+  .sync-action[data-sync=loading] .sync-light {animation:workspace-spin .8s linear infinite}
+  .road-object {transition:transform .32s var(--studio-ease)}
+  .road-render.is-visible .road-ground::before {animation:workspace-ambient 7s ease-in-out infinite alternate}
+  .road-render.is-visible .road-object img {animation:workspace-model-in .7s var(--studio-ease) both}
+  .hero.hero-cover .hero-actions .button {animation:workspace-arrive .64s calc(.19s + var(--entry,0s)) var(--studio-ease) both}
+  .hero-actions .button:nth-child(2) {--entry:.10s}
+  .hero-actions .button:nth-child(3) {--entry:.19s}
+  .launch-route path:not(.launch-route-halo) {stroke-dasharray:1;animation:workspace-trace 2.3s .36s ease-in-out both}
+  .launch-route .launch-route-halo,.launch-route circle,.launch-status span {animation:workspace-arrive .8s var(--intro-at,2.25s) ease-out both}
+  .launch-status span:nth-child(1) {--intro-at:.4s}
+  .launch-status span:nth-child(2) {--intro-at:1.28s}
+  .launch-status span:nth-child(3) {--intro-at:2.30s}
+  .launch-route circle:nth-child(1) {--intro-at:.88s}
+  .launch-route circle:nth-child(2) {--intro-at:1.44s}
+  .launch-route circle:nth-child(3) {--intro-at:2.02s}
+  .signal-intro[open] .launch-terrain {animation:workspace-terrain 2s var(--studio-ease) both}
+}
+@keyframes workspace-arrive {from{opacity:0;translate:0 9px}to{opacity:1;translate:none}}
+@keyframes workspace-spin {to{rotate:1turn}}
+@keyframes workspace-ambient {from{opacity:.42;scale:.92}to{opacity:.82;scale:1.04}}
+@keyframes workspace-model-in {from{opacity:0;scale:.965;translate:0 9px}to{opacity:1;scale:1;translate:none}}
+@keyframes workspace-trace {from{stroke-dashoffset:1;opacity:.45}to{stroke-dashoffset:0;opacity:1}}
+@keyframes workspace-terrain {from{opacity:0;scale:1.07;translate:15px 14px}to{opacity:.85;scale:1;translate:none}}
+@media(max-width:700px) {
+  .launch-route {width:108%;right:-12%;top:23%;opacity:.47}
+  .launch-status {font-size:.61rem}
+}
+@media(min-width:621px) and (max-width:1100px) {
+  .hero.hero-cover .hero-copy {max-width:66%}
+  .hero.hero-cover .hero-copy h1 {font-size:clamp(2.6rem,5.7vw,4.8rem)}
+  .road-render--operations {width:min(46%,360px);right:-1%}
+}
+@media(max-width:620px) {
+  body {--workspace-top:58px}
+  .workspace-toolbar {gap:6px;padding:6px 12px;min-height:54px}
+  .workspace-actions,.workspace-caption {gap:6px}
+  .workspace-icon {width:27px;height:27px}
+  .workspace-caption small {max-width:155px;font-size:.65rem}
+  .workspace-actions :is(.workspace-role,.mode-switch) {padding-inline:6px;min-height:39px;font-size:.71rem}
+  .workspace-role span {position:absolute;clip-path:inset(50%);white-space:nowrap}
+  .workspace-role {min-width:38px}
+  .workspace-actions .mode-switch svg {display:none}
+  .sync-action {min-width:0;padding:5px 7px}
+  .hero.hero-cover .hero-copy {max-width:100%}
+  .road-render--operations {width:min(100%,246px)}
+  .scene-page .road-render {width:min(100%,162px);margin-block:0}
+}
+@media print {.workspace-toolbar {display:none!important}}

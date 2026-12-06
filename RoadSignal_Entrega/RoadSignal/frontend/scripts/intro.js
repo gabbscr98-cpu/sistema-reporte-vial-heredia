@@ -3,7 +3,7 @@
 const RoadIntro = (() => {
   const dialog = document.querySelector("#signalIntro");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const key = "roadsignal-intro-immersive-v1";
+  const key = "roadsignal-intro-immersive-v3";
   let timer;
   let seen = false;
   let source;
@@ -18,8 +18,10 @@ const RoadIntro = (() => {
   function play(trigger) {
     if (dialog.open || typeof dialog.showModal !== "function") return false;
     source = trigger;
+    const duration = reduced.matches ? 760 : 5500;
+    dialog.style.setProperty("--launch-duration", duration + "ms");
     dialog.showModal();
-    timer = setTimeout(finish, reduced.matches ? 850 : 5500);
+    timer = setTimeout(finish, duration);
     if (!reduced.matches) RoadAudio.play("launch");
     const terrain = dialog.querySelector(".launch-terrain");
     if (terrain && !reduced.matches) {
@@ -41,5 +43,5 @@ const RoadIntro = (() => {
     }
   }
   dialog.addEventListener("cancel", event => event.preventDefault());
-  return { firstVisit, play };
+  return { firstVisit };
 })();

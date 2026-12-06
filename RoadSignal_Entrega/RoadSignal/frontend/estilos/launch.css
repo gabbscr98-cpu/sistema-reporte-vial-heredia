@@ -1,0 +1,129 @@
+/* Apertura del portal: fotografía, relieve animado y marca. */
+.signal-intro[open] {
+  --launch-duration:5500ms;
+  display:grid;
+  inset:0;
+  width:100vw;
+  max-width:none;
+  height:100dvh;
+  max-height:none;
+  margin:0;
+  border:0;
+  overflow:hidden;
+  isolation:isolate;
+  place-items:center;
+  background:radial-gradient(ellipse at 70% 67%,#2b4761,#101d36 59%,#080f1f);
+}
+.launch-citylight {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:
+    linear-gradient(90deg,#0c162ee3 10%,#14192d8c 62%,#101a34bd),
+    linear-gradient(0deg,#081026 1%,transparent 50%,#10182a72),
+    var(--hero-artwork);
+  background-position:center,center,center 53%;
+  background-size:cover;
+  opacity:.78;
+}
+.launch-frame {
+  position:absolute;
+  inset:clamp(14px,4vw,58px);
+  pointer-events:none;
+  color:#cfe9e0;
+}
+.launch-frame i {position:absolute;width:34px;height:34px;border:1px solid currentColor;opacity:.5}
+.launch-frame i:nth-child(1) {top:0;left:0;border-width:1px 0 0 1px}
+.launch-frame i:nth-child(2) {top:0;right:0;border-width:1px 1px 0 0}
+.launch-frame i:nth-child(3) {bottom:0;left:0;border-width:0 0 1px 1px}
+.launch-frame i:nth-child(4) {bottom:0;right:0;border-width:0 1px 1px 0}
+.signal-intro[open] .launch-terrain {
+  left:36%;
+  top:15%;
+  width:69%;
+  height:86%;
+  opacity:.92;
+  filter:drop-shadow(0 18px 30px #0d233fce);
+  mask-image:radial-gradient(ellipse at 55% 60%,#000 20%,#000d 46%,transparent 74%);
+}
+.signal-intro[open] .intro-identity {
+  align-self:center;
+  justify-self:start;
+  width:min(69%,860px);
+  margin:0 0 8dvh clamp(36px,9vw,160px);
+  text-align:left;
+}
+.signal-intro[open] .intro-symbol {
+  width:clamp(72px,10vw,138px);
+  height:clamp(72px,10vw,138px);
+  margin:0 0 clamp(16px,3vw,34px);
+  border-radius:25%;
+  border:1px solid #d9f4e9ba;
+  box-shadow:0 26px 48px #060f25aa,inset 0 1px #fff7,inset 0 -9px #0b173449;
+  background:linear-gradient(150deg,#77aca9,#395573 55%,#172641);
+}
+.signal-intro[open] .intro-symbol svg {width:68%;height:68%;color:#f6fbf3}
+.signal-intro[open] .intro-identity h2 {
+  color:#f6f8ed;
+  font-size:clamp(3.7rem,11.5vw,11rem);
+  letter-spacing:-.088em;
+  line-height:.8;
+  font-weight:740;
+  text-shadow:0 19px 57px #080f25e8;
+}
+.signal-intro[open] .intro-identity h2 span {
+  background:linear-gradient(110deg,#fcf1d2,#e9cf98 58%,#c5e6c8);
+  background-clip:text;
+  color:transparent;
+  text-shadow:none;
+}
+.signal-intro[open] .intro-identity p {
+  margin-top:clamp(13px,2.2vw,26px);
+  color:#e1f0ec;
+  font-size:clamp(.8rem,1.55vw,1.22rem);
+  letter-spacing:.095em;
+}
+.signal-intro[open] .launch-footer {
+  width:min(820px,calc(100% - 70px));
+  bottom:clamp(28px,7dvh,74px);
+  gap:12px;
+  color:#d7efe6;
+}
+.signal-intro .launch-track {
+  background:#aac8c73b;
+  box-shadow:0 1px 19px #0e162a;
+}
+.signal-intro[open] .launch-track i {
+  width:100%;
+  transform-origin:left;
+  background:linear-gradient(90deg,#97d9c7 0%,#bddfff 55%,#f6dfad 96%);
+  box-shadow:0 0 15px #cfe9fa96;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .signal-intro[open] .launch-citylight {animation:launch-photo-in 1.1s ease-out both}
+  .signal-intro[open] .intro-identity h2 {animation:launch-word-in .9s .24s cubic-bezier(.22,.75,.27,1) both}
+  .signal-intro[open] .intro-symbol {animation:launch-mark-in 1s .07s cubic-bezier(.18,.8,.25,1) both}
+  .signal-intro[open] .launch-track i {animation:launch-progress var(--launch-duration) linear both}
+}
+@keyframes launch-photo-in {from {opacity:.16;scale:1.07} to {opacity:.78;scale:1}}
+@keyframes launch-word-in {from {opacity:0;translate:0 22px} to {opacity:1;translate:none}}
+@keyframes launch-mark-in {from {opacity:0;transform:perspective(550px) rotateY(-38deg) scale(.65)} to {opacity:1;transform:none}}
+@keyframes launch-progress {from {scale:0 1} to {scale:1 1}}
+@media(max-width:700px) {
+  .signal-intro[open] .intro-identity {
+    width:calc(100% - 40px);
+    margin:0 auto 15dvh;
+    justify-self:center;
+    text-align:center;
+  }
+  .signal-intro[open] .intro-symbol {margin-inline:auto}
+  .signal-intro[open] .intro-identity h2 {font-size:clamp(3.05rem,12.1vw,6.3rem)}
+  .signal-intro[open] .launch-terrain {left:-7%;top:26%;width:114%;height:78%;opacity:.67}
+  .signal-intro[open] .launch-footer {width:calc(100% - 46px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .signal-intro[open] .launch-citylight,
+  .signal-intro[open] .intro-identity *,
+  .signal-intro[open] .launch-track i {animation:none!important}
+  .signal-intro .launch-terrain {display:none}
+}

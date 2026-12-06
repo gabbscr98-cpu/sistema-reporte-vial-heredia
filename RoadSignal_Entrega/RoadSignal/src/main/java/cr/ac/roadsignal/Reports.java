@@ -73,9 +73,10 @@ class Reports {
         if (records.isEmpty()) return records;
         var rows = new LinkedHashMap<String,Report>();
         records.forEach(record -> rows.put(record.id(),record));
-        db.sql("SELECT report_id,status,actor,note,type,at FROM movement ORDER BY id")
-                .query((row,index) -> new TrackedEntry(row.getString("report_id"),entry(row))).list()
-                .forEach(record -> { var report = rows.get(record.reportId()); if (report != null) report.history().add(record.entry()); });
+        try (var entries = db.sql("SELECT report_id,status,actor,note,type,at FROM movement ORDER BY id")
+                .query((row,index) -> new TrackedEntry(row.getString("report_id"),entry(row))).stream()) {
+            entries.forEach(record -> rows.get(record.reportId()).history().add(record.entry()));
+        }
         return records;
     }
 

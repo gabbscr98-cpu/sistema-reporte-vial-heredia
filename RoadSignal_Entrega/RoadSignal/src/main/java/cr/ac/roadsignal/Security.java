@@ -18,7 +18,7 @@ class Security {
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(rules -> rules
-                .requestMatchers("/login","/registro","/acceso.css","/webjars/**","/error").permitAll()
+                .requestMatchers("/login","/registro","/acceso.css","/heredia-dusk.webp","/road-*.jpg","/webjars/**","/error").permitAll()
                 .requestMatchers(HttpMethod.PATCH,"/api/reports").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/",false))

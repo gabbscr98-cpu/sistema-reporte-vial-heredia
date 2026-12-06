@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const path=require('node:path'); const fs=require('node:fs'); const {pathToFileURL}=require('node:url');
-const url=pathToFileURL(path.resolve(__dirname,'../../frontend/index.html')).href;
+const url=pathToFileURL(path.resolve(__dirname,'../../dist/index.html')).href;
 const photo=path.resolve(__dirname,'../../frontend/recursos/heredia-dusk.webp');
 async function go(p,route){await p.goto(url+'#'+route);await expect(p.locator('body')).toHaveAttribute('data-view',route);await expect(p.locator('#signalIntro')).not.toBeVisible({timeout:15000});}
 async function form(p){await go(p,'reportar');await p.locator('#useExample').click();}
@@ -8,7 +8,7 @@ async function valid(p){await form(p);await p.locator('[name=title]').fill('Repo
 async function coords(p,a,b){await p.getByText('Ingresar coordenadas manualmente',{exact:true}).click();await p.locator('[name=lat]').fill(String(a));await p.locator('[name=lng]').fill(String(b));}
 async function detail(p,id='HV-101'){await p.locator('#results [data-id="'+id+'"]').click();await expect(p.locator('#detail')).toBeVisible();}
 const cases=[]; const add=(id,hu,name,fn)=>cases.push({id,hu,name,fn});
-add('CP-HUM-01','EN01','Inicio visible',async p=>{await go(p,'inicio');await expect(p.locator('#navigation')).toBeVisible();await expect(p.locator('#syncLabel')).toHaveText('Modo local');});
+add('CP-HUM-01','EN01','Inicio visible',async p=>{await go(p,'inicio');await expect(p.locator('#navigation')).toBeVisible();await expect(p.locator('#syncLabel')).toHaveText('En este equipo');});
 add('CP-01','HU01','Perfil ciudadano',async p=>{await go(p,'inicio');await expect(p.locator('body')).toHaveAttribute('data-profile','citizen');});
 add('CP-02','HU01','Cambio a administración',async p=>{await go(p,'inicio');await p.locator('#switchRole').click();await p.locator('[data-role=staff]').click();await expect(p.locator('body')).toHaveAttribute('data-profile','staff');});
 add('CP-03','HU01','Ruta desconocida vuelve al inicio',async p=>{await p.goto(url+'#qa-inexistente');await expect(p.locator('body')).toHaveAttribute('data-view','inicio');});
