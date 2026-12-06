@@ -1,0 +1,2 @@
+const {defineConfig}=require('@playwright/test');
+module.exports=defineConfig({testDir:'./tests',timeout:60000,workers:1,retries:0,outputDir:'resultados/artefactos',reporter:[['list'],['html',{outputFolder:'resultados/html',open:'never'}],['json',{outputFile:'resultados/resultados.json'}]],use:{viewport:{width:1440,height:900},reducedMotion:'reduce',trace:'retain-on-failure',screenshot:'only-on-failure'},projects:[{name:'chromium',use:{browserName:'chromium'}},{name:'firefox',use:{browserName:'firefox'}}]});
