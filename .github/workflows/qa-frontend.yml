@@ -21,10 +21,10 @@ jobs:
 
     steps:
       - name: Descargar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '26'
 
@@ -39,7 +39,7 @@ jobs:
 
       - name: Guardar evidencias
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: RoadSignal-Evidencias-QA
           path: RoadSignal_Entrega/RoadSignal/QA/resultados/
